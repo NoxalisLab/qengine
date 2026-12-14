@@ -7,7 +7,8 @@
 2. chat completion, non-streaming and streaming: same text (greedy decoding is deterministic)
 3. exactness: the same prompt with 1, 2 and 3 MTP drafts per step gives the same tokens
    (speculative decoding must never change the output)
-4. stop strings, max_tokens, an over-long prompt (HTTP 400), a client that disconnects mid-stream
+4. reasoning separated from content with thinking on (non-streaming and streaming agree), token_ids
+   after a stop string, stop strings, max_tokens, an over-long prompt (HTTP 400), a client that disconnects mid-stream
    (the next request must still be served)
 5. single-stream decode speed
 """
@@ -107,6 +108,34 @@ check("sampling for a seed does not depend on the draft count", ta == d["choices
 r = chat("Compte de 1 à 50 en chiffres, séparés par des virgules.", stop=["17"])
 c = r["choices"][0]["message"]["content"]
 check("stop string", "17" not in c and r["choices"][0]["finish_reason"] == "stop", repr(c[-30:]))
+# thinking on (template default): reasoning and content separated, the same for the non-streaming reply (built
+# from the token ids) and the stream (built from the text); token_ids after a stop string stop before it
+THINK = {"chat_template_kwargs": {"enable_thinking": True}}
+q = "Combien font 17 fois 23 ? Réponds en une phrase."
+r = chat(q, max_tokens=1500, **THINK)
+m = r["choices"][0]["message"]
+text, reasoning = "", ""
+body = {"model": MODEL, "messages": [{"role": "user", "content": q}], "max_tokens": 1500, "stream": True,
+        "temperature": 0, **THINK}
+for line in req("/v1/chat/completions", body):
+    line = line.decode().strip()
+    if line.startswith("data: ") and line != "data: [DONE]":
+        for ch in json.loads(line[6:]).get("choices", []):
+            text += ch["delta"].get("content") or ""
+            reasoning += ch["delta"].get("reasoning_content") or ""
+ok = (r["choices"][0]["finish_reason"] == "stop" and bool(m.get("reasoning_content")) and "</think>" not in (m.get("content") or "")
+      and "</think>" not in (m.get("reasoning_content") or "") and bool(m.get("content")))
+check("reasoning separated from content (thinking on)", ok, repr((m.get("content") or "")[:60]))
+check("reasoning and content: stream equals non-stream", text.strip() == (m.get("content") or "").strip()
+      and reasoning.strip() == (m.get("reasoning_content") or "").strip())
+q = "Compte de 1 à 30 en chiffres, séparés par des virgules."
+full = chat(q, max_tokens=200, return_token_ids=True)["choices"][0]
+r = chat(q, max_tokens=200, return_token_ids=True, stop=["12"])
+cut = r["choices"][0]
+i0, i1 = full.get("token_ids") or [], cut.get("token_ids") or []
+check("token_ids end before a stop string", cut["finish_reason"] == "stop" and 0 < len(i1) < len(i0) and i0[:len(i1)] == i1
+      and r["usage"]["completion_tokens"] == len(i1) and full["message"]["content"].startswith(cut["message"]["content"]),
+      f"{len(i1)} of {len(i0)} ids")
 r = chat("Écris un long poème sur la mer.", max_tokens=20)
 check("max_tokens", r["usage"]["completion_tokens"] <= 20 and r["choices"][0]["finish_reason"] == "length", r["usage"])
 

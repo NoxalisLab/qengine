@@ -240,6 +240,34 @@ static void lazy_schedule() {
     for (auto& p : plan) { if (c < p.first) { v = p.second; break; } c -= p.first; }
     depth_mode14=(v==6||v==7)?v:0; trim_plan=v==5||depth_mode14!=0; sparse_mode=trim_plan?3:(v==3||v==4?v:0); g_lazy_on = v != 0; g_lazy_fault = v == 2 ? 0.02f : 1.f;
 }
+// QE_FUSE_AB="8x0,8x2,..." and QE_DEPTH_THR_AB="8x2.5,8x1.5,..." (test only, same counting as QE_LAZY_AB): per admitted
+// request, QE_FUSE_MOE = v & 3 and QE_GRAPH_RX = (v >> 2) & 1, or the depth-gate threshold. A change of the fusion
+// value waits for the device, drops every captured graph (target and MTP) and recaptures on the next step.
+static void ab_plan_step(const char* var, std::vector<std::pair<long, double>>& plan, bool& init, long& count, double& v) {
+    if (!init) {
+        init = true;
+        if (const char* e = getenv(var)) { long n; double x; int k = 0; while (sscanf(e, "%ldx%lf%n", &n, &x, &k) == 2) { plan.push_back({n, x}); e += k; if (*e == ',') e++; else break; } }
+    }
+    if (plan.empty()) return;
+    long c = count++; v = plan.back().second;
+    for (auto& p : plan) { if (c < p.first) { v = p.second; break; } c -= p.first; }
+}
+static void fuse_schedule() {
+    static std::vector<std::pair<long, double>> pf, pd; static bool inf = false, ind = false; static long cf = 0, cd = 0;
+    double v = -1; ab_plan_step("QE_FUSE_AB", pf, inf, cf, v);
+    if (v >= 0) {
+        const int fm = (int)v & 3; const bool rx = ((int)v >> 2) & 1;
+        if (fm != g_fuse_moe || rx != g_inline_rx) {
+            CK(cudaDeviceSynchronize());
+            for (auto& gl : g_graph) for (auto& g : gl) { for (auto& x : g) CK(cudaGraphExecDestroy(x.exec)); g.clear(); }
+            for (auto& kv : g_mtp_graph) for (auto& x : kv.second) CK(cudaGraphExecDestroy(x.exec));
+            g_mtp_graph.clear();
+            g_fuse_moe = fm; g_inline_rx = rx;
+        }
+    }
+    double t = -1; ab_plan_step("QE_DEPTH_THR_AB", pd, ind, cd, t);
+    if (t >= 0) depth_thr14 = (float)t;
+}
 static bool g_qdraft = getenv("QE_SAMPLED_DRAFTS") && atoi(getenv("QE_SAMPLED_DRAFTS")) != 0;  // off by default: no gain measured at top-k 20 / top-p 0.95 (11/12/2026)
 // 0: argmax draft; 1: sampled draft (QE_SAMPLED_DRAFTS: independent uniform, q sent to the verification);
 // 2: walk-coupled draft; 3: Gumbel-coupled draft (g_coupled, declared above; it takes precedence)
@@ -807,9 +835,15 @@ static bool parse_gen(const std::string& line, Seq& q, std::string& err) {
 // later: tens of seconds) and pay first-use costs. The slot is reset afterwards; nothing it computes is
 // kept (prompt cache, clone source and statistics are not touched), so outputs are unchanged.
 // QE_WARMUP=0 turns it off (both ranks must agree: the setting is in the handshake hash).
+static void barrier(cudaStream_t st) {  // returns on both ranks once both have called it (a broadcast root need not wait)
+    if (g_world == 1) return;
+    if (!g_flag_dev) CK(cudaMalloc(&g_flag_dev, 8));
+    NC(ncclAllReduce(g_flag_dev, g_flag_dev, 1, ncclInt, ncclSum, g_comm, st));
+    CK(cudaStreamSynchronize(st));
+}
 static void warm_up(const Model& m, State& state, Scratch& s, cudaStream_t st) {
     auto t0 = std::chrono::steady_clock::now();
-    agree(true, st);  // the peer is set up too
+    barrier(st);  // the peer is set up too
     auto t1 = std::chrono::steady_clock::now();
     const bool on = !getenv("QE_WARMUP") || atoi(getenv("QE_WARMUP")) != 0;
     if (on) {
@@ -822,7 +856,7 @@ static void warm_up(const Model& m, State& state, Scratch& s, cudaStream_t st) {
         prefill_prompt(m, state, s, prompt, std::min(4, MAXT - 1), SampleParams{0.f, 0, 1.f, 0}, d, st, &qd);
         CK(cudaStreamSynchronize(st));
         reset_slot(state, 0);
-        agree(true, st);
+        barrier(st);
     }
     auto t2 = std::chrono::steady_clock::now();
     fprintf(stderr, "rank %d: start-up wait for the peer %.1f s, warm-up %.1f s\n", g_rank,
@@ -936,7 +970,7 @@ static int serve_batched(const Model& m, Scratch& s, cudaStream_t st) {
         share_slot = -1;
         for (auto& l : adm) {
             Seq q; std::string err; parse_gen(l, q, err);
-            lazy_schedule();
+            lazy_schedule(); fuse_schedule();
             q.slot = free_slots.back(); free_slots.pop_back();
             auto t0 = now();
             state.cur = q.slot;
@@ -1212,6 +1246,7 @@ static int serve_batched(const Model& m, Scratch& s, cudaStream_t st) {
                     fprintf(stderr, "rank %d steps %s %s: %ld steps, %.4f ms/step (selection %.4f), %.3f rows/step, %.3f tokens/step\n", g_rank, i / 2 ? "lazy" : "full",
                             i % 2 ? "sampled" : "greedy", ns[i / 2][i % 2], tot[i / 2][i % 2] / ns[i / 2][i % 2], sel[i / 2][i % 2] / ns[i / 2][i % 2],
                             (double)nr[i / 2][i % 2] / ns[i / 2][i % 2], (double)nt[i / 2][i % 2] / ns[i / 2][i % 2]);
+            if (all % g_step_stats == 0) moe_stats_print();
         }
         KTS_MARK();
         if (g_prof) {  // where a shared step's time goes (host enqueue + GPU, as seen from the host)

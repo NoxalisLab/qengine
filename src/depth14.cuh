@@ -49,6 +49,8 @@ __global__ void depth_finish14(const DraftPair14* partial, float* out,
 // QE_DEPTH_GATE=1 (default on since 14/12/2026, 0 turns it off; Codex depth14 mode 6): solo sampled K=4 requests draft further only while the
 // latest MTP top1-top2 gap is >= 2.5; 2: draw-aware threshold (mode 7). The target computation is unchanged.
 static int depth_mode14=(getenv("QE_DEPTH_GATE") ? atoi(getenv("QE_DEPTH_GATE")) : 1)==2 ? 7 : (getenv("QE_DEPTH_GATE") ? atoi(getenv("QE_DEPTH_GATE")) : 1) ? 6 : 0;
+// QE_DEPTH_THR: mode 6 threshold on the MTP top1-top2 logit gap (default 2.5). Drafts never change a seeded output.
+static float depth_thr14=getenv("QE_DEPTH_THR") ? (float)atof(getenv("QE_DEPTH_THR")) : 2.5f;
 static int depth_pick14(Scratch& s,const SampleParams& sp,int pos,int depth,
                         bool& extend,cudaStream_t st) {
     static DraftPair14* partial=nullptr;
@@ -61,7 +63,7 @@ static int depth_pick14(Scratch& s,const SampleParams& sp,int pos,int depth,
     CK(cudaStreamSynchronize(st));
     int a=(h[4]>h[0] || (h[4]==h[0] && h[5]<h[1]))?4:0;
     float gap=h[a]-std::max(h[a+2],h[4-a]);
-    float threshold=2.5f;
+    float threshold=depth_thr14;
     if(depth_mode14==7) threshold=1.5f+2.f*h[3]+0.5f*depth;
     extend=gap>=threshold;
     return int(h[a+1]);

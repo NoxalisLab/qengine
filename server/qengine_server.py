@@ -33,7 +33,8 @@ HTTP 400 instead of being ignored. A request may still send them with their neut
   guided_json / guided_regex / guided_choice / guided_grammar / structured_outputs [none]
 Non-standard request fields: "qengine": {"drafts": K} (MTP drafts per step, 1..7) and
 "return_token_ids": true (non-streaming replies then carry "prompt_token_ids" and "token_ids" in the
-choice). Other unknown fields are ignored.
+choice; after a stop string, "token_ids" and completion_tokens cover only the tokens whose text lies entirely
+before it). Other unknown fields are ignored.
 
 Sampling: temperature, top_k, top_p and seed are honoured; defaults come from the checkpoint's
 generation_config.json, as in vLLM. temperature 0 is greedy decoding, bit-identical to the BF16 model's
@@ -65,6 +66,7 @@ Sampler limits:
     tied ones first (no extra token is admitted for a tie).
   - temperature 0 with top_k / top_p set is plain greedy decoding.
 """
+import bisect
 import hashlib
 import importlib.util
 import json
@@ -146,6 +148,14 @@ if os.path.exists(_enc_path):
     sys.modules["encoding_qwen4"] = _mod  # its @dataclass definitions look the module up there
     _spec.loader.exec_module(_mod)
     parse_ids = getattr(_mod, "parse_assistant_response_ids", None)
+
+
+def _single_id(t):
+    v = tok.convert_tokens_to_ids(t)
+    return v if isinstance(v, int) and v != tok.unk_token_id else None
+
+
+THINK_O_ID, THINK_C_ID, IM_START_ID = _single_id("<think>"), _single_id(THINK_END), _single_id("<|im_start|>")
 
 
 # ------------------------------------------------------------------------------------------------
@@ -291,6 +301,7 @@ def run(prompt_ids, max_new, stops, on_text, drafts=DRAFTS, sampling=(0.0, 0, 1.
         raise ValueError(f"prompt of {len(prompt_ids)} tokens leaves no room in the {engine.max_context}-token context")
     d = Detok()
     gen_ids = []
+    ends = []         # len(text) after each token of gen_ids
     text = ""
     sent = 0          # characters already passed to on_text
     hold = max((len(s) for s in stops), default=0)
@@ -316,11 +327,17 @@ def run(prompt_ids, max_new, stops, on_text, drafts=DRAFTS, sampling=(0.0, 0, 1.
                     break
                 gen_ids.append(t)
                 text += d.add([t])
+                ends.append(len(text))
             if not cut:
                 for s in stops:
                     i = text.find(s)
                     if i >= 0:
                         text = text[:i]
+                        # token ids (return_token_ids) and the token count: only the tokens whose text lies
+                        # entirely before the stop string
+                        keep = bisect.bisect_right(ends, i)
+                        n -= len(gen_ids) - keep
+                        del gen_ids[keep:], ends[keep:]
                         finish = "stop"
                         cut = cut_by_string = True
                         break
@@ -341,11 +358,28 @@ def run(prompt_ids, max_new, stops, on_text, drafts=DRAFTS, sampling=(0.0, 0, 1.
         g.close()  # if we leave early (client gone), the engine is cancelled and drained before the next request
 
 
+def _think_prefill(prompt_ids):
+    """Ids of the assistant body already in the prompt: the chat template opens thinking ("<think>\n") in the
+    generation prompt, and the checkpoint's parser expects the body from its start."""
+    if THINK_O_ID is None or not prompt_ids:
+        return []
+    k = len(prompt_ids) - 1
+    while k >= 0 and prompt_ids[k] != THINK_O_ID:
+        if prompt_ids[k] in (THINK_C_ID, IM_START_ID):
+            return []
+        k -= 1
+    return list(prompt_ids[k:]) if k >= 0 else []
+
+
 def assistant_message(text, ids, prompt_ids):
     """OpenAI assistant message from the generated text: reasoning, content and tool calls."""
     if parse_ids is not None and ids is not None:
         try:
-            r = parse_ids(ids, tok)
+            r = parse_ids(_think_prefill(prompt_ids) + list(ids), tok)
+            if r.get("reasoning_content"):
+                r["reasoning_content"] = r["reasoning_content"].strip("\n")
+            if r.get("content"):
+                r["content"] = r["content"].lstrip("\n")
             msg = {"role": "assistant", "content": r.get("content") or ("" if r.get("tool_calls") else r.get("content"))}
             if r.get("reasoning_content"):
                 msg["reasoning_content"] = r["reasoning_content"]

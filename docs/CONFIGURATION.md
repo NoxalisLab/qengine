@@ -58,7 +58,7 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 | `QE_RDMA_SELFTEST_FAIL`, `QE_RDMA_FAULT_SEQ` | unset | fault injection: that rank fails its RDMA self-test / that exchange is announced with a wrong format |
 | `QE_EXCHANGE` | 1 | 0: NCCL all-reduce instead of send/receive for two ranks |
 | `QE_PREFILL_CHUNK` | 1024 | prompt tokens per step through the tensor-core path; 8 or less: decode kernels |
-| `QE_WARMUP` | 1 | before READY: both ranks synchronise, then run one untimed prompt (a full chunk and a tail) and reset the slot. Without it the first requests after a start waited 45-70 s for rank 1 to finish setting up. Outputs unchanged; 0 turns it off |
+| `QE_WARMUP` | 1 | before READY: both ranks synchronise, then run one untimed prompt (a full chunk and a tail) and reset the slot. The ranks wait for each other with an all-reduce barrier, so the log tells the wait for the peer from the warm-up itself. Without it the first requests after a start waited 45-70 s for rank 1 to finish setting up. Outputs unchanged; 0 turns it off |
 | `QE_PROMPT_CACHE`, `QE_PROMPT_CACHE_LEN` | 4, 4096 | prompts whose end state is kept, and their maximum length; reused only by a request with exactly the same prompt tokens |
 | `QE_SHARE_PROMPT` | 1 | a prompt equal to the one just computed starts from it |
 | `QE_GEMM_ROWS` | 16 | prompt chunks above this many rows use tensor-core GEMM for the dense matrices |
@@ -75,9 +75,11 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 | `QE_LAZY_STATS`, `QE_LAZY_AB` | off | survivor statistics; per-request on/off schedule of the lazy head (tests) |
 | `QE_SPARSE_SAMPLE` | 1 | solo sampled rows served by the lazy head draw from the exact survivors only (32 score/id pairs per rank) instead of the whole vocabulary; same draws. 2: also run the full sampler and exit on any difference (test). 0: off |
 | `QE_TRIM` | 1 | a step of one non-prompt segment launches the GDN/PLE state kernels with one grid row instead of the maximum, and with whole experts the shared SiLU activation and the BF16 pack share one launch. Same arithmetic per element. 0: off |
-| `QE_DEPTH_GATE` | 1 | solo sampled requests with 4 drafts draft further only while the draft head's top-1/top-2 logit gap is at least 2.5 (2: a draw-aware threshold). Speed only: the verified tokens are unchanged. 0: off |
-| `QE_FUSE_MOE` | 2 | whole-expert MoE path (steps of 2-5 rows): 1 fuses router top-k with placement and the expert up projection with its activation; 2 also computes the shared expert's projection in the same launch. Every element is computed by the same expression in the same order. 0: unfused kernels |
+| `QE_DEPTH_GATE` | 1 | solo sampled requests with 4 drafts draft further only while the draft head's top-1/top-2 logit gap is at least `QE_DEPTH_THR` (2: a draw-aware threshold). Speed only: the verified tokens are unchanged. 0: off |
+| `QE_DEPTH_THR` | 2.5 | threshold of `QE_DEPTH_GATE=1` on the draft head's top-1/top-2 logit gap. Speed only; must match on both ranks (handshake) |
+| `QE_FUSE_MOE` | 3 | whole-expert MoE path (steps of 2-5 rows): 1 fuses router top-k with placement and the expert up projection with its activation; 2 also computes the shared expert's projection in the same launch; 3 also computes the shared expert's activation and down projection in the routed down-projection launch. Every element is computed by the same expression in the same order. 0: unfused kernels |
 | `QE_FUSE_CHECK` | 0 | 1: the unfused kernels also run on shadow buffers and every fused result is compared bit for bit; exit on any difference (test) |
+| `QE_MOE_STATS` | 0 | diagnostics: counts the distinct experts per layer used by steps of 2-5 rows and prints the averages at exit (rank 0). Outputs unchanged |
 | `QE_STEP_AHEAD` | 1 | rank 0 sends the next step's control line while the current step computes (rank 1 no longer starts each step 0.45 ms late); admissions and cancels take effect one step later; outputs unchanged. Read by rank 0 only |
 | `QE_ALLOC` | 2 | drafts of a step shared by several sequences: 2 = per-sequence confidence gate (`QE_BGATE_CONT` 0.8, `QE_BGATE_KEEP` 0.65) within `QE_ALLOC_ROWS` (16) rows; 1 = cost-model allocation (`QE_STEP_COST`, `QE_CHAIN_COST`); 0 = as before. Speed only |
 | `QE_BALANCE_ROWS`, `QE_HC_FUSE_ROWS` | 16 | steps of up to this many rows use the expert-group balancing / the fused HC kernel (same bits) |

@@ -853,6 +853,7 @@ static void moe(const LayerW& w, Scratch& s, int T, cudaStream_t st, int layer=-
     const bool whole = g_moe_whole && g_rx && !s.prompt && !par && g_balance && g_world==2 && T>=2 && T<=5;
     const bool fmoe = whole && g_fuse_moe;  // QE_FUSE_MOE (fuse1.cuh): top-k + placement, up projection + activation
     const bool fsh = fmoe && g_fuse_moe >= 2;  // QE_FUSE_MOE=2: + the shared expert's up projection
+    const bool fsd = fsh && g_fuse_moe >= 3 && IL() == 256;  // QE_FUSE_MOE=3: + its activation and down projection
     if (fmoe) {
         pdl_launch(k_topk_place8, 1, 256, 0, st, s.rlog, s.eids, s.wts, g_rank^(layer>0 ? layer%2:0), s.mgrp, T);
         if (g_fuse_check) {
@@ -865,6 +866,7 @@ static void moe(const LayerW& w, Scratch& s, int T, cudaStream_t st, int layer=-
     // Identical configuration required on both ranks (checked by the start-up handshake; g_rx is agreed
     // by rx_init, so a failed RDMA set-up turns this off on both). Limit the packed payload to five rows.
     static_assert(5*5*H+4 <= RX_SLOT_FLOATS);
+    if (whole && g_moe_stats) pdl_launch(k_moe_count, 1, 256, 0, st, (const int*)s.eids, T);
     KTP("moe_place"); if (whole && !fmoe) KTL();
     if (fmoe) {}
     else if (whole) k_place8<<<1,256,0,st>>>(s.eids,g_rank^(layer>0 ? layer%2:0),s.mgrp,T);
@@ -908,24 +910,42 @@ static void moe(const LayerW& w, Scratch& s, int T, cudaStream_t st, int layer=-
     else if(whole) k_act8<<<T*8,256,0,st>>>(s.zs,s.act,s.mgrp);
     else pdl_launch(k_silu_mul, T * KLn, 256, 0, st, s.zs, s.act, 512, 0);
     KTP("moe_down"); if (whole) KTL();
-    if (whole) k_gemv8<false,true><<<1024*T,256,0,st>>>(w.down,s.act,s.mgrp,s.ybuf);
+    if (fsd) {
+        const int nsd = (H * 32 + 255) / 256;  // the blocks k_pgemv would launch for the shared down rows
+        wrec(w.sdown.sm, (size_t)H * 256); wrec(w.sdown.nb, (size_t)H * 256 / 2);
+        float* exs = s.ybuf + (size_t)T * 8 * H;
+        switch (T) {
+#define CASE(k) case k: k_gemv8_downsh<k><<<nsd+1024*T,256,0,st>>>(w.down,s.act,s.mgrp,s.ybuf,w.sdown,zsh,exs,nsd); break;
+            CASE(2) CASE(3) CASE(4) CASE(5)
+#undef CASE
+        }
+        if (g_fuse_check) {
+            k_gemv8<false,true><<<1024*T,256,0,st>>>(w.down,s.act,s.mgrp,g_fc.y);
+            pdl_launch(k_fc_cmp_f, 1, 256, 0, st, (const float*)s.ybuf, (const float*)g_fc.y, (const int*)s.mgrp, T, 0, g_fc.bad);
+            pdl_launch(k_silu_mul, T, 256, 0, st, (const bf16*)zsh, g_fc.ash, 256, LDS);
+            gemv(w.sdown, g_fc.ash, 256, g_fc.exs, H, H, 256, T, st);
+            pdl_launch(k_fc_cmp_f, 1, 256, 0, st, (const float*)exs, (const float*)g_fc.exs, (const int*)nullptr, T, T * H, g_fc.bad);
+        }
+    }
+    else if (whole) k_gemv8<false,true><<<1024*T,256,0,st>>>(w.down,s.act,s.mgrp,s.ybuf);
     else if (s.prompt && T > g_gemv_rows) x12_moe_down(w.down, s.act, s.eids, s.ybuf, T, 512, KLn, koff, st);
     else if (T > 1) pdl_launch(k_moe_down_g, (std::min(256, T * KLn) * H * 32 + 255) / 256, 256, 0, st, w.down, s.act, s.mgrp, s.ybuf, 512);
     else pdl_launch(k_moe_down, (T * KLn * H * 32 + 255) / 256, 256, 0, st, w.down, s.act, s.eids, s.ybuf, T, 512, KLn, koff);
     // exchange buffer [t][2][H]: partial routed sum, partial shared expert
     float* ex = s.ybuf + (size_t)T * 8 * H;
     pmark("moe_down", st);
-    KTP("moe_pack"); if (whole) KTL();
-    const bool fused = whole && trim_active && I==256;
+    const bool fused = whole && trim_active && I==256 && !fsd;
+    KTP("moe_pack"); if (whole && !fused) KTL();  // with the fused pack, k_shared_pack8 (pdl_launch) carries its own label
     if(whole && !fused) k_pack8<<<64*T,256,0,st>>>(s.ybuf,(bf16*)(ex+T*H),s.mgrp,T);
     else if(!whole) pdl_launch(k_moe_partial, T, 256, 0, st, s.ybuf, s.wts, ex, KLn, koff, 2 * H, s.eids, pp, s.mgrp + MOE_G + (size_t)T * 8);
     // shared expert (split along its intermediate dimension): z = [gate(I) | up(I)] per token
     bf16* ash = s.act + (size_t)T * 8 * 512;
     KTP("moe_sh_up");
     if (!fsh) gemv(w.sgu, s.u, H, zsh, LDS, LDS, H, T, st); KTP("moe_sh_act");
-    if(fused) pdl_launch(k_shared_pack8,65*T,256,0,st,zsh,ash,s.ybuf,(bf16*)(ex+T*H),s.mgrp,T);
+    if (fsd) {}
+    else if(fused) pdl_launch(k_shared_pack8,65*T,256,0,st,zsh,ash,s.ybuf,(bf16*)(ex+T*H),s.mgrp,T);
     else pdl_launch(k_silu_mul, T, 256, 0, st, zsh, ash, I, LDS); KTP("moe_sh_down");
-    gemv(w.sdown, ash, I, whole?ex:ex+H, whole?H:2*H, H, I, T, st);
+    if (!fsd) gemv(w.sdown, ash, I, whole?ex:ex+H, whole?H:2*H, H, I, T, st);
     pmark("moe_shared", st);
     if(whole) {
         allreduce(ex,(size_t)T*5*H+4,st,RX_FMT_MOE8);
@@ -1484,7 +1504,7 @@ static void kt_bench(const Model& m, State& state, Scratch& s, cudaStream_t st, 
     while (std::getline(vs, v, ',')) {
         auto has = [&](const char* k) { return v.find(k) != std::string::npos; };
         const unsigned on = has("kt") ? 1 : 0, zero = 0;
-        g_fuse_moe = has("fsh") ? 2 : has("fmoe") ? 1 : 0; trim_plan = has("trim");
+        g_fuse_moe = has("fsd") ? 3 : has("fsh") ? 2 : has("fmoe") ? 1 : 0; trim_plan = has("trim");
         g_inline_rx = has("grx"); g_no_comm = has("nocomm"); g_pdl = pdl0 && !has("nopdl"); g_rx_blocks = has("rxb1") ? 1 : rxb0;
         CK(cudaStreamSynchronize(st));
         for (auto& gl : g_graph) for (auto& g : gl) g.clear();
@@ -1494,6 +1514,29 @@ static void kt_bench(const Model& m, State& state, Scratch& s, cudaStream_t st, 
             reset_state(state);
             for (size_t p0 = 0; p0 < prompt.size(); p0 += MAXT) forward(m, state, s, prompt.data() + p0, (int)std::min<size_t>(MAXT, prompt.size() - p0), st);
             for (int w = 0; w < 10; w++) { forward(m, state, s, toks.data(), T, st); next_tokens(s, 0, T, st); }
+            if (has("chain")) {  // draft chain of T links as served (greedy picks, host round trip per link), and one MTP link on the GPU alone
+                const int pos = (int)prompt.size() + 16; std::vector<int> d;
+                cudaEvent_t e0, e1; CK(cudaEventCreate(&e0)); CK(cudaEventCreate(&e1));
+                for (int w = 0; w < 5; w++) { forward(m, state, s, toks.data(), 1, st); draft_chain(m, state, s, 0, pos, T, d, st); }
+                double tc = 0, tg = 0; float g1 = 0;
+                for (int r = 0; r < reps; r++) {
+                    forward(m, state, s, toks.data(), 1, st); next_tokens(s, 0, 1, st);
+                    auto a = now(); draft_chain(m, state, s, 0, pos, T, d, st); auto b = now(); tc += msd(a, b);
+                    CK(cudaEventRecord(e0, st)); mtp_forward(m, state, s, s.mhin, &d.back(), pos, 1, st); CK(cudaEventRecord(e1, st));
+                    CK(cudaEventSynchronize(e1)); CK(cudaEventElapsedTime(&g1, e0, e1)); tg += g1;
+                    next_token(s, 0, st);
+                }
+                double th = 0;  // the MTP's 4-bit head alone (one row), as launched at the end of mtp_layers
+                for (int r = 0; r < reps; r++) {
+                    const int blocks = (m.mtp.head.rows * 32 + 255) / 256;
+                    CK(cudaEventRecord(e0, st)); pdl_launch((k_q4_rows<1>), blocks, 256, 0, st, m.mtp.head, s.u, s.logits, VL()); CK(cudaEventRecord(e1, st));
+                    CK(cudaEventSynchronize(e1)); CK(cudaEventElapsedTime(&g1, e0, e1)); th += g1;
+                }
+                fprintf(stderr, "rank %d var %d %s K=%d: chain %.3f ms (first pick + K-1 links), one MTP link on the GPU %.3f ms, its 4-bit head alone %.3f ms\n",
+                        g_rank, vi, v.c_str(), T, tc / reps, tg / reps, th / reps);
+                CK(cudaEventDestroy(e0)); CK(cudaEventDestroy(e1));
+                continue;
+            }
             FILE* f = nullptr;
             if (on) {
                 char p[512]; snprintf(p, sizeof p, "%s/kt_r%d_%d%s_T%d.bin", dir.c_str(), g_rank, vi, v.c_str(), T); f = fopen(p, "wb");

@@ -1,13 +1,43 @@
 # Changelog
 
-## Upcoming
+## v0.1.1 (2026-12-14)
 
-Validated on the development machines (24 greedy + 24 seeded references identical, alone and with 4
-streams) but not part of this release (committed after its install test, or not yet committed):
+- MoE fusion level 3 on by default (`QE_FUSE_MOE=3`): the shared expert's activation and down
+  projection run in the routed down-projection launch. Bit-exact: every element keeps the same
+  expression and order (`QE_FUSE_CHECK=1` compares against the unfused kernels).
+- Draft depth gate threshold configurable (`QE_DEPTH_THR`, default 2.5, checked by the handshake);
+  `QE_MOE_STATS=1` prints expert-usage statistics.
+- Warm-up barrier: the ranks wait for each other with an all-reduce before the warm-up, so the log
+  separates the wait for the peer from the warm-up itself; READY timing and outputs unchanged.
+- Server: after a stop string, `token_ids` (`return_token_ids`) and `completion_tokens` now cover only
+  the tokens whose text lies entirely before the stop string (they used to include the tokens past it).
+- Server: replies built from the token ids (non-streaming chat, streaming with tools) left the reasoning in
+  `content` when the chat template opened thinking in the prompt; the prompt's `<think>` is now passed to
+  the checkpoint's parser, and both paths give the same `reasoning_content` and `content`.
+- `tests/api_test.py`: new checks with thinking on (reasoning separated from content, streaming equals
+  non-streaming) and for `token_ids` after a stop string.
+- The v0.1.0 install-test fixes (`start.sh` SSH hang, stop string in non-streaming chat, build once and
+  copy, shared-checkpoint detection) are now also in the development branch this release is built from.
 
-- Warm-up barrier (`integration` 00cbb3f): the start-up wait uses an all-reduce barrier, so the log splits
-  the time correctly between waiting for the peer and the warm-up; same READY timing, outputs unchanged.
-- `QE_FUSE_MOE=3` as default and a configurable draft-depth threshold (`QE_DEPTH_THR`), bit-exact.
+### Install test of this release
+
+Fresh install from this tree on the same two DGX Spark (driver 580.178.04, CUDA 13.0.88, NCCL 2.31.2 from
+the wheel), local checkpoint through `MODEL_DIR`, `X12_CHECK=quick`, `DRAFT_HEAD=auto`:
+
+- `fetch.sh`: 54/54 checkpoint files verified (173 s); x12 lossless on the quick sample; shared
+  checkpoint detected; **mtp2 downloaded from huggingface.co/noxalis/qengine-mtp2**, sha256 verified,
+  copied to the worker.
+- Build on the head in 80 s, binary copied, same sha256 on both nodes.
+- `start.sh`: ready after 265 s; handshake ok (64 settings and files); RDMA exchange up, self-test passed.
+- `tests/reference_test.py`: **96/96 generations identical to the references**; greedy 106.0 tok/s
+  alone, 185.5 with 4 streams; seeded 105.5 and 174.6.
+- `tests/api_test.py`: all 15 checks passed, including the new reasoning and `token_ids` checks.
+- `bench/speed.py` (3 prompts per category, 1000 tokens, median decode tok/s): French prose 88.2 (T=0) /
+  95.4 (T=0.6), English prose 88.0 / 85.6, code 128.0 / 123.9; 4 concurrent clients 174.5 (T=0) and
+  166.2 (T=0.6) tok/s in total, first-token latency median 0.19 / 0.17 s. Same as v0.1.0 within noise.
+
+The reasoning fix above was found by this test: a first run of the same tree without it passed the
+references and the previous api_test (96/96, same speeds) but showed the reasoning in `content`.
 
 ## v0.1.0 (2026-12-14)
 

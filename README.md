@@ -17,7 +17,7 @@ RDMA), and serves an OpenAI-compatible HTTP API.
 - **Reproducible by default.** A sampled request without a seed gets one derived from the request
   (`QE_AUTO_SEED=1`), so the same request gives the same answer; the seed used is returned.
 
-Status: v0.1.0, first public release. Measured on one pair of machines by the author; not yet reproduced
+Status: v0.1.1 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
 by a third party. Every figure below carries its conditions.
 
 ## Results (14 December 2026, same day, same machines, one engine at a time)
@@ -71,9 +71,9 @@ against 144.1 s, **MCP Forge: vLLM faster**, 104.3 s against 119.9 s.
   sequence as configured (the model allows more; nothing above 32768 was measured), text only, GB10
   (`sm_121a`) only, exactly two machines. The single-node mode (`QE_WORLD=1`) exists but is not
   packaged or tested.
-- The 14/12 figures were measured on the `integration` build. v0.1.0 adds the fused MoE kernels, the
-  sparse sampler and the start-up warm-up (on by default); its own install-test figures are in
-  [CHANGELOG.md](CHANGELOG.md).
+- The 14/12 figures were measured on the `integration` build. The releases add the fused MoE kernels
+  (level 3 since v0.1.1), the sparse sampler and the start-up warm-up (on by default); their own
+  install-test figures are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -183,7 +183,7 @@ Every engine and HTTP-front variable (`QE_*`), with its default and meaning, is 
 | `QE_WARMUP` | 1 | warm-up before READY (about 45-70 s more at start-up; removes the cold-start stall of the first requests); 0 disables |
 | `QE_STEP_AHEAD` | 1 | rank 0 sends the next step's control line during the current step |
 | `QE_LAZY_HEAD` | 1 (serve) | exact LM head through a low-precision pre-pass and a proven error bound |
-| `QE_SPARSE_SAMPLE`, `QE_TRIM`, `QE_DEPTH_GATE`, `QE_FUSE_MOE` | 1, 1, 1, 2 | sparse sampler, trimmed grids, depth gate, fused MoE kernels (same outputs; 0 turns each off) |
+| `QE_SPARSE_SAMPLE`, `QE_TRIM`, `QE_DEPTH_GATE`, `QE_FUSE_MOE` | 1, 1, 1, 3 | sparse sampler, trimmed grids, depth gate, fused MoE kernels (same outputs; 0 turns each off) |
 | `QE_MAX_QUEUE`, `QE_DEFAULT_MAX_TOKENS`, `QE_STALL_SECONDS` | 64, 4096, 600 | HTTP front limits |
 | `QE_RDMA_TIMEOUT_MS`, `QE_PEER_GRACE_MS` | 5000, 2000 | exit when the peer stops answering, so a supervisor restarts both |
 

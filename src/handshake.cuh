@@ -135,8 +135,8 @@ static std::vector<std::pair<std::string, std::string>> hs_items(int argc, char*
     N("QE_BALANCE_ROWS", g_balance_rows); N("QE_HC_FUSE_ROWS", g_hc_fuse_rows); N("QE_GRAPH_RX", g_inline_rx);
     // LM head: the lazy head exchanges its anchors (the exchange exists only when it is on)
     { char b[64]; snprintf(b, sizeof b, "%d (bits %d,%d, kmax %d, max rows %d)", (int)g_lazy_head, g_lazy_b1, g_lazy_bk, g_lazy_kmax, g_lazy_maxrows); S("QE_LAZY_HEAD", b); }
-    known.insert("QE_LAZY_KMAX"); known.insert("QE_LAZY_MAXROWS"); N("QE_LAZY_CHECK", g_lazy_check); R("QE_LAZY_AB");
-    N("QE_SPARSE_SAMPLE", sparse_mode); N("QE_TRIM", trim_plan); N("QE_DEPTH_GATE", depth_mode14);  // Codex sparse14/trim14/depth14
+    known.insert("QE_LAZY_KMAX"); known.insert("QE_LAZY_MAXROWS"); N("QE_LAZY_CHECK", g_lazy_check); R("QE_LAZY_AB"); R("QE_FUSE_AB"); R("QE_DEPTH_THR_AB");
+    N("QE_SPARSE_SAMPLE", sparse_mode); N("QE_TRIM", trim_plan); N("QE_DEPTH_GATE", depth_mode14); F("QE_DEPTH_THR", depth_thr14);  // Codex sparse14/trim14/depth14
     // sizes
     N("QE_MAX_CONTEXT", MAXLEN); N("QE_SLOTS", NSLOT); N("QE_PREFILL_CHUNK", prefill_chunk());
     N("QE_PROMPT_CACHE", g_pc_n); N("QE_PROMPT_CACHE_LEN", g_pc_len); N("QE_SHARE_PROMPT", g_share);
@@ -150,7 +150,7 @@ static std::vector<std::pair<std::string, std::string>> hs_items(int argc, char*
     { char b[40]; snprintf(b, sizeof b, "%.17g", g_chain_cost); S("QE_CHAIN_COST", b); } R("QE_STEP_COST");
     // kernels and numerics of a rank's own partials (no exchange depends on them, but the result does)
     N("QE_FUSE_UP", g_fuse_up); N("QE_FUSE_NORM", g_fuse_norm); N("QE_HC_W", g_hc_w); N("QE_ATT_EXACT", g_att_exact); N("QE_SPLIT_ATTN", g_split_attn);
-    N("QE_FUSE_MOE", g_fuse_moe); N("QE_FUSE_CHECK", g_fuse_check);  // fuse1.cuh
+    N("QE_FUSE_MOE", g_fuse_moe); N("QE_MOE_STATS", g_moe_stats); N("QE_FUSE_CHECK", g_fuse_check);  // fuse1.cuh
     N("QE_PDL", g_pdl); R("QE_PDL_LINES"); N("graphs (QENGINE_NO_GRAPHS, QE_PROF>=2)", g_use_graphs); known.insert("QENGINE_NO_GRAPHS");
     { char b[40]; snprintf(b, sizeof b, "%d,%d", g_aux_l[0], g_aux_l[1]); S("QE_AUX_LAYERS", b); }
     R("QE_SCORE_CHUNK"); R("QE_GEMM_BENCH"); R("QE_BENCH_T");
