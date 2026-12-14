@@ -1,0 +1,106 @@
+warm-up 1.5 s
+[    4.5s] scenarios  start 
+[    4.5s] model      start 
+[    4.5s] scoring    start 
+[    4.5s] report     start 
+[   55.1s] model      reply {'tokens': 2197, 'prompt_tokens': 1214, 'seconds': 50.61, 'ttft': 0.85, 'tok_s': 44.2}
+[   56.8s] model      tests_fail {'round': 1, 'tail': '_model.py:78: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_model.py::TestToolCalls::test_no_tool_call_on_de
+[   88.7s] scoring    reply {'tokens': 3712, 'prompt_tokens': 1232, 'seconds': 84.2, 'ttft': 0.84, 'tok_s': 44.5}
+[   88.7s] scoring    wait {'dep': 'scenarios'}
+[   94.0s] model      reply {'tokens': 1700, 'prompt_tokens': 3668, 'seconds': 37.26, 'ttft': 0.46, 'tok_s': 46.2}
+[   95.0s] report     reply {'tokens': 3933, 'prompt_tokens': 1289, 'seconds': 90.4, 'ttft': 0.84, 'tok_s': 43.9}
+[   95.0s] report     wait {'dep': 'scenarios'}
+[   95.2s] model      tests_fail {'round': 2, 'tail': '_model.py:78: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_model.py::TestToolCalls::test_no_tool_call_on_de
+[  102.5s] scenarios  reply {'tokens': 4462, 'prompt_tokens': 1219, 'seconds': 97.99, 'ttft': 0.84, 'tok_s': 45.9}
+[  103.6s] scenarios  tests_pass {'round': 1, 'passed': 41, 'files': ['evalarena/scenarios.py', 'tests/test_scenarios.py']}
+[  103.6s] scenarios  end {'ok': True, 'rounds': 1}
+[  103.6s] scoring    wait {'dep': 'model'}
+[  103.6s] report     wait {'dep': 'model'}
+[  118.5s] model      reply {'tokens': 1775, 'prompt_tokens': 5622, 'seconds': 23.36, 'ttft': 0.39, 'tok_s': 77.3}
+[  119.4s] model      tests_pass {'round': 3, 'passed': 21, 'files': ['tests/test_model.py']}
+[  119.4s] model      end {'ok': True, 'rounds': 3}
+[  119.4s] report     wait {'dep': 'scoring'}
+[  120.2s] scoring    tests_pass {'round': 1, 'passed': 24, 'files': ['evalarena/scoring.py', 'tests/test_scoring.py']}
+[  120.2s] scoring    end {'ok': True, 'rounds': 1}
+[  121.0s] report     tests_fail {'round': 1, 'tail': 'est_report.py:76: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_report.py::TestToJson::test_to_json_is_sorte
+[  150.8s] report     reply {'tokens': 2434, 'prompt_tokens': 5573, 'seconds': 29.76, 'ttft': 0.57, 'tok_s': 83.4}
+[  151.7s] report     tests_fail {'round': 2, 'tail': 'larena/cli.py:49: NameError\n=========================== short test summary info ============================\nFAILED tests/test_report.py::TestCliExitCode1::test_cli_missing_mod
+[  159.2s] report     reply {'tokens': 578, 'prompt_tokens': 8725, 'seconds': 7.5, 'ttft': 0.54, 'tok_s': 83.0}
+[  160.0s] report     tests_pass {'round': 3, 'passed': 17, 'files': ['evalarena/cli.py']}
+[  160.0s] report     end {'ok': True, 'rounds': 3}
+[  160.0s] integrate  start 
+[  161.3s] integrate  all_pass {'round': 1, 'passed': 103}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "evalarena",
+ "project_title": "Eval Arena",
+ "seed": 1,
+ "seed_mode": "crc32(project/agent/round)",
+ "harness": "agents3 v2 (normalized pytest timings)",
+ "warmup_s": 1.51,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797263456.58,
+ "start": 4.52,
+ "parallel_end": 160.0,
+ "end": 161.33,
+ "wall_seconds": 156.8,
+ "parallel_seconds": 155.5,
+ "completion_tokens": 20791,
+ "prompt_tokens": 28542,
+ "requests": 8,
+ "agent_rounds": 8,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 133.7,
+ "lines_written": 1669,
+ "final_suite": {
+  "ok": true,
+  "passed": 103,
+  "failed": 0,
+  "tail": "........................................................................ [ 69%]\n...............................                                          [100%]\n103 passed in N.NNs\n"
+ },
+ "per_agent": {
+  "scenarios": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 41,
+   "stop": "tests_pass",
+   "tokens": 4462,
+   "end": 103.63
+  },
+  "model": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 21,
+   "stop": "tests_pass",
+   "tokens": 5672,
+   "end": 119.37
+  },
+  "scoring": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 24,
+   "stop": "tests_pass",
+   "tokens": 3712,
+   "end": 120.22
+  },
+  "report": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 17,
+   "stop": "tests_pass",
+   "tokens": 6945,
+   "end": 160.0
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 161.33
+  }
+ }
+}
+AGENTSDONE

@@ -1,0 +1,11 @@
+# Tokenizer and chat template of the checkpoint (tokenization_qwen4.py / encoding_qwen4.py), pinned.
+transformers==5.24.1
+tokenizers==0.23.3
+tiktoken==0.14.0
+huggingface_hub==2.5.0
+regex==2026.11.30
+Jinja2==3.1.6
+numpy==2.4.6
+safetensors==0.8.0
+sentencepiece==0.2.3
+protobuf==7.36.2

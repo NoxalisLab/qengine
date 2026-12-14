@@ -1,0 +1,96 @@
+[    3.0s] protocol   start 
+[    3.0s] tools      start 
+[    3.0s] server     start 
+[    3.0s] client     start 
+[   47.4s] protocol   reply {'tokens': 2143, 'prompt_tokens': 1466, 'seconds': 44.39, 'ttft': 2.5, 'tok_s': 51.2}
+[   49.0s] protocol   tests_pass {'round': 1, 'passed': 20, 'files': ['mcpforge/protocol.py', 'tests/test_protocol.py']}
+[   49.0s] protocol   end {'ok': True, 'rounds': 1}
+[   61.6s] client     reply {'tokens': 2901, 'prompt_tokens': 1543, 'seconds': 58.63, 'ttft': 4.65, 'tok_s': 53.7}
+[   61.6s] client     wait {'dep': 'tools'}
+[   63.2s] server     reply {'tokens': 3081, 'prompt_tokens': 1493, 'seconds': 60.19, 'ttft': 3.56, 'tok_s': 54.4}
+[   63.2s] server     wait {'dep': 'tools'}
+[   76.7s] tools      reply {'tokens': 4807, 'prompt_tokens': 1471, 'seconds': 73.71, 'ttft': 1.43, 'tok_s': 66.5}
+[   77.8s] tools      tests_pass {'round': 1, 'passed': 36, 'files': ['mcpforge/tools.py', 'tests/test_tools.py']}
+[   77.8s] tools      end {'ok': True, 'rounds': 1}
+[   77.8s] client     wait {'dep': 'server'}
+[   78.7s] server     tests_fail {'round': 1, 'tail': "r: 'result'\n\ntests/test_server.py:230: KeyError\n=========================== short test summary info ============================\nFAILED tests/test_server.py::test_serve - Key
+[   97.7s] server     reply {'tokens': 2138, 'prompt_tokens': 5057, 'seconds': 18.97, 'ttft': 3.89, 'tok_s': 141.8}
+[   98.5s] server     tests_pass {'round': 2, 'passed': 21, 'files': ['tests/test_server.py']}
+[   98.5s] server     end {'ok': True, 'rounds': 2}
+[  100.0s] client     tests_pass {'round': 1, 'passed': 13, 'files': ['mcpforge/client.py', 'README.md', 'tests/test_client.py']}
+[  100.0s] client     end {'ok': True, 'rounds': 1}
+[  100.0s] integrate  start 
+[  102.3s] integrate  fail {'round': 1, 'passed': 90, 'suite_ok': True, 'smoke_ok': False, 'smoke': '14\na.md:1: Meeting with Ada about the GPU budget\ntraversal rc=1\nerror: Path escapes notes directory: ../outside.txt\nTraceb
+[  120.7s] integrate  reply {'tokens': 941, 'prompt_tokens': 14512, 'seconds': 18.42, 'ttft': 11.66, 'tok_s': 139.2}
+[  122.9s] integrate  all_pass {'round': 2, 'passed': 90}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 101,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797247932.77,
+ "start": 3.0,
+ "parallel_end": 100.0,
+ "end": 122.89,
+ "wall_seconds": 119.9,
+ "parallel_seconds": 97.0,
+ "completion_tokens": 16011,
+ "prompt_tokens": 25542,
+ "requests": 6,
+ "agent_rounds": 5,
+ "integration_rounds": 2,
+ "tokens_per_second_parallel_phase": 155.4,
+ "lines_written": 1619,
+ "final_suite": {
+  "ok": true,
+  "passed": 90,
+  "failed": 0,
+  "tail": "........................................................................ [ 80%]\n..................                                                       [100%]\n90 passed in 0.77s\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 20,
+   "stop": "tests_pass",
+   "tokens": 2143,
+   "end": 49.03
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 36,
+   "stop": "tests_pass",
+   "tokens": 4807,
+   "end": 77.85
+  },
+  "server": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 21,
+   "stop": "tests_pass",
+   "tokens": 5219,
+   "end": 98.48
+  },
+  "client": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 13,
+   "stop": "tests_pass",
+   "tokens": 2901,
+   "end": 100.0
+  },
+  "integrate": {
+   "tokens": 941,
+   "end": 122.89
+  }
+ }
+}
+AGENTSDONE

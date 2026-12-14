@@ -1,0 +1,19 @@
+# Runtime image of the head: the Python HTTP front and the libraries the engine binary needs.
+# It holds neither the engine binary nor NCCL nor the model: start.sh mounts QE_DIR (binary, nccl/),
+# the checkpoint and server/qengine_server.py from the checkout.
+# Build context is engine/:  docker build -t qengine:runtime -f package/Dockerfile.runtime .
+ARG CUDA_VERSION=13.0.1
+ARG UBUNTU=ubuntu24.04
+FROM nvcr.io/nvidia/cuda:${CUDA_VERSION}-runtime-${UBUNTU}
+RUN apt-get update && apt-get install -y --no-install-recommends \
+        python3 python3-venv libibverbs1 ibverbs-providers librdmacm1 curl ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+COPY server/requirements.txt /opt/qengine/requirements.txt
+RUN python3 -m venv /opt/qengine/venv && \
+    /opt/qengine/venv/bin/pip install --no-cache-dir -r /opt/qengine/requirements.txt
+COPY server/qengine_server.py /opt/qengine/qengine_server.py
+COPY deploy/entrypoint.sh /opt/qengine/entrypoint.sh
+ENV PATH=/opt/qengine:/opt/qengine/venv/bin:$PATH \
+    PYTHONUNBUFFERED=1
+ENTRYPOINT ["/opt/qengine/entrypoint.sh"]
+CMD ["server"]

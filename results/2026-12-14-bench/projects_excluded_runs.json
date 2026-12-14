@@ -1,0 +1,92 @@
+[
+ {
+  "set": "seeds 101/202/303",
+  "project": "RAG Pocket",
+  "engine": "qengine",
+  "run": "t1",
+  "wall_seconds": 179.8,
+  "completion_tokens": 18941,
+  "first_round_ttft_s": [
+   48.5,
+   50.4,
+   51.3,
+   49.4
+  ],
+  "success": true
+ },
+ {
+  "set": "seeds 101/202/303",
+  "project": "RAG Pocket",
+  "engine": "qengine",
+  "run": "t2",
+  "wall_seconds": 155.1,
+  "completion_tokens": 15603,
+  "first_round_ttft_s": [
+   54.7,
+   56.6,
+   55.7,
+   53.7
+  ],
+  "success": true
+ },
+ {
+  "set": "graines fixes, harnais v1",
+  "project": "Eval Arena",
+  "engine": "qengine",
+  "run": "r1",
+  "wall_seconds": 152.2,
+  "completion_tokens": 22478,
+  "first_round_ttft_s": [
+   3.8,
+   1.0,
+   2.0,
+   2.9
+  ],
+  "success": true
+ },
+ {
+  "set": "graines fixes, harnais v1",
+  "project": "MCP Forge",
+  "engine": "qengine",
+  "run": "r1",
+  "wall_seconds": 185.2,
+  "completion_tokens": 18093,
+  "first_round_ttft_s": [
+   63.6,
+   62.6,
+   64.7,
+   61.5
+  ],
+  "success": true
+ },
+ {
+  "set": "graines fixes, harnais v1",
+  "project": "MCP Forge",
+  "engine": "qengine",
+  "run": "r2",
+  "wall_seconds": 130.2,
+  "completion_tokens": 19100,
+  "first_round_ttft_s": [
+   3.3,
+   1.2,
+   2.3,
+   4.4
+  ],
+  "success": true
+ },
+ {
+  "set": "graines fixes, harnais v1",
+  "project": "RAG Pocket",
+  "engine": "qengine",
+  "run": "r1",
+  "wall_seconds": 104.0,
+  "completion_tokens": 16535,
+  "first_round_ttft_s": [
+   3.1,
+   1.1,
+   4.0,
+   2.1
+  ],
+  "success": true
+ }
+]

@@ -1,0 +1,62 @@
+# One file for both nodes. On the head:   docker compose --env-file qengine.env --profile head up -d
+#                          On the worker: docker compose --env-file qengine.env --profile worker up -d
+# Single Spark (no worker): set QE_WORLD=1 and start only the head profile (not tested in v0.1.0).
+# Alternative to package/ (the measured path): the binary is built inside the image (`make image` on
+# BOTH nodes). Both ranks must run the same binary: build the image once and copy it to the worker
+# (docker save qengine:latest | ssh WORKER docker load), since two nvcc builds are not byte-identical.
+x-node: &node
+  image: ${QE_IMAGE:-qengine:latest}
+  network_mode: host          # NCCL over the ConnectX-7 link, control port, HTTP port
+  ipc: host
+  restart: unless-stopped
+  cpuset: "${QE_CPUS:-5-9,15-19}"   # GB10 Cortex-X925 cores; the A725 cores slow the host loop down
+  devices: ["/dev/infiniband:/dev/infiniband"]
+  cap_add: ["IPC_LOCK"]
+  ulimits: { memlock: -1, stack: 67108864 }
+  volumes:
+    - "${QE_MODEL_DIR_HOST:?set QE_MODEL_DIR_HOST}:/model:ro"
+    - "${QE_DRAFT_DIR_HOST:?set QE_DRAFT_DIR_HOST (directory of mtp2.safetensors)}:/drafts:ro"
+  environment: &env
+    QE_MODEL_DIR: /model
+    QE_WORLD: ${QE_WORLD:-2}
+    QE_CTRL_HOST: ${QE_CTRL_HOST:?set QE_CTRL_HOST (head address on the direct link)}
+    QE_CTRL_PORT: ${QE_CTRL_PORT:-18600}
+    QE_MAX_CONTEXT: ${QE_MAX_CONTEXT:-32768}
+    QE_BATCH_ROWS: ${QE_BATCH_ROWS:-8}
+    QE_MTP_WEIGHTS: /drafts/${QE_DRAFT_FILE:-mtp2.safetensors}
+    QE_RDMA_DEV: ${QE_RDMA_DEV:-rocep1s0f1}
+    QE_SLOTS: ${QE_SLOTS:-4}
+    NCCL_SOCKET_IFNAME: ${NCCL_SOCKET_IFNAME:-enp1s0f1np1}
+    NCCL_IB_HCA: ${NCCL_IB_HCA:-rocep1s0f1,roceP2p1s0f1}
+    NCCL_DEBUG: ${NCCL_DEBUG:-WARN}
+  deploy:
+    resources:
+      reservations:
+        devices: [{ driver: nvidia, count: all, capabilities: [gpu] }]
+  logging: { driver: json-file, options: { max-size: "50m", max-file: "5" } }
+
+services:
+  head:
+    <<: *node
+    profiles: ["head"]
+    container_name: qengine-head
+    command: ["server"]
+    environment:
+      <<: *env
+      QE_ROLE: head
+      QE_HOST: ${QE_HOST:-127.0.0.1}
+      QE_PORT: ${QE_PORT:-8010}
+      QE_SERVED_NAME: ${QE_SERVED_NAME:-qengine}
+      QE_AUTO_SEED: ${QE_AUTO_SEED:-1}
+      QE_API_KEY: ${QE_API_KEY:-}
+      QE_DRAFTS: ${QE_DRAFTS:-4}
+      QE_DEFAULT_MAX_TOKENS: ${QE_DEFAULT_MAX_TOKENS:-4096}
+      QE_MAX_QUEUE: ${QE_MAX_QUEUE:-64}
+  worker:
+    <<: *node
+    profiles: ["worker"]
+    container_name: qengine-worker
+    command: ["worker"]
+    environment:
+      <<: *env
+      QE_ROLE: worker

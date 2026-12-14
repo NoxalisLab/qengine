@@ -1,0 +1,26 @@
+SB vllm-bf16 p2 code     n=1000 T=0.6 ct=1000 ttft=0.137s dec=80.99 tot=12.483s fin=length
+SB vllm-bf16 p2 prose_en n=1000 T=0.6 ct=1000 ttft=0.132s dec=59.51 tot=16.936s fin=length
+SB vllm-bf16 p2 prose_fr n=1000 T=0.6 ct=1000 ttft=0.116s dec=59.91 tot=16.808s fin=length
+SB vllm-bf16 p2 code     n=500 T=0.6 ct=500 ttft=0.129s dec=76.07 tot=6.702s fin=length
+SB vllm-bf16 p2 prose_en n=500 T=0.6 ct=500 ttft=0.121s dec=62.8 tot=8.083s fin=length
+SB vllm-bf16 p2 prose_fr n=500 T=0.6 ct=500 ttft=0.14s dec=60.21 tot=8.445s fin=length
+SB vllm-bf16 p2 code     n=1000 T=0.0 ct=1000 ttft=0.129s dec=80.91 tot=12.489s fin=length
+SB vllm-bf16 p2 prose_en n=1000 T=0.0 ct=1000 ttft=0.092s dec=61.56 tot=16.337s fin=length
+SB vllm-bf16 p2 prose_fr n=1000 T=0.0 ct=1000 ttft=0.124s dec=60.59 tot=16.629s fin=length
+SB vllm-bf16 p2 code     n=500 T=0.0 ct=500 ttft=0.102s dec=79.65 tot=6.38s fin=length
+SB vllm-bf16 p2 prose_en n=500 T=0.0 ct=500 ttft=0.121s dec=61.66 tot=8.23s fin=length
+SB vllm-bf16 p2 prose_fr n=500 T=0.0 ct=500 ttft=0.092s dec=61.25 tot=8.256s fin=length
+SBDONE
+SB vllm-bf16 p3 prose_fr n=500 T=0.0 ct=500 ttft=0.121s dec=61.34 tot=8.272s fin=length
+SB vllm-bf16 p3 prose_en n=500 T=0.0 ct=500 ttft=0.12s dec=62.37 tot=8.137s fin=length
+SB vllm-bf16 p3 code     n=500 T=0.0 ct=500 ttft=0.102s dec=80.23 tot=6.334s fin=length
+SB vllm-bf16 p3 prose_fr n=1000 T=0.0 ct=1000 ttft=0.122s dec=61.35 tot=16.422s fin=length
+SB vllm-bf16 p3 prose_en n=1000 T=0.0 ct=1000 ttft=0.093s dec=61.46 tot=16.363s fin=length
+SB vllm-bf16 p3 code     n=1000 T=0.0 ct=1000 ttft=0.152s dec=80.71 tot=12.542s fin=length
+SB vllm-bf16 p3 prose_fr n=500 T=0.6 ct=500 ttft=0.093s dec=60.45 tot=8.365s fin=length
+SB vllm-bf16 p3 prose_en n=500 T=0.6 ct=500 ttft=0.112s dec=62.9 tot=8.062s fin=length
+SB vllm-bf16 p3 code     n=500 T=0.6 ct=500 ttft=0.132s dec=76.53 tot=6.666s fin=length
+SB vllm-bf16 p3 prose_fr n=1000 T=0.6 ct=1000 ttft=0.093s dec=59.62 tot=16.867s fin=length
+SB vllm-bf16 p3 prose_en n=1000 T=0.6 ct=1000 ttft=0.093s dec=60.25 tot=16.69s fin=length
+SB vllm-bf16 p3 code     n=1000 T=0.6 ct=1000 ttft=0.101s dec=80.31 tot=12.552s fin=length
+SBDONE

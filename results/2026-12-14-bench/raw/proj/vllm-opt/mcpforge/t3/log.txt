@@ -1,0 +1,93 @@
+[    3.0s] protocol   start 
+[    3.0s] tools      start 
+[    3.0s] server     start 
+[    3.0s] client     start 
+[   65.2s] protocol   reply {'tokens': 2728, 'prompt_tokens': 1466, 'seconds': 62.23, 'ttft': 0.86, 'tok_s': 44.5}
+[   66.3s] protocol   tests_pass {'round': 1, 'passed': 31, 'files': ['mcpforge/protocol.py', 'tests/test_protocol.py']}
+[   66.3s] protocol   end {'ok': True, 'rounds': 1}
+[   74.8s] client     reply {'tokens': 3092, 'prompt_tokens': 1543, 'seconds': 71.76, 'ttft': 0.86, 'tok_s': 43.6}
+[   74.8s] client     wait {'dep': 'tools'}
+[   78.0s] tools      reply {'tokens': 3432, 'prompt_tokens': 1471, 'seconds': 75.02, 'ttft': 0.86, 'tok_s': 46.3}
+[   79.0s] tools      tests_pass {'round': 1, 'passed': 27, 'files': ['mcpforge/tools.py', 'tests/test_tools.py']}
+[   79.0s] tools      end {'ok': True, 'rounds': 1}
+[   79.0s] client     wait {'dep': 'server'}
+[   85.3s] server     reply {'tokens': 3967, 'prompt_tokens': 1493, 'seconds': 82.27, 'ttft': 1.24, 'tok_s': 49.0}
+[   86.2s] server     tests_pass {'round': 1, 'passed': 34, 'files': ['mcpforge/server.py', 'tests/test_server.py']}
+[   86.2s] server     end {'ok': True, 'rounds': 1}
+[   87.3s] client     tests_fail {'round': 1, 'tail': 't__.py:1011: FileExistsError\n=========================== short test summary info ============================\nFAILED tests/test_client.py::test_call_read_file_tool - FileExists
+[  103.5s] client     reply {'tokens': 1281, 'prompt_tokens': 5084, 'seconds': 16.25, 'ttft': 0.26, 'tok_s': 80.1}
+[  105.1s] client     tests_pass {'round': 2, 'passed': 13, 'files': ['tests/test_client.py']}
+[  105.1s] client     end {'ok': True, 'rounds': 2}
+[  105.1s] integrate  start 
+[  107.3s] integrate  all_pass {'round': 1, 'passed': 105}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 303,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797252529.78,
+ "start": 3.0,
+ "parallel_end": 105.07,
+ "end": 107.3,
+ "wall_seconds": 104.3,
+ "parallel_seconds": 102.1,
+ "completion_tokens": 14500,
+ "prompt_tokens": 11057,
+ "requests": 5,
+ "agent_rounds": 5,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 142.1,
+ "lines_written": 1648,
+ "final_suite": {
+  "ok": true,
+  "passed": 105,
+  "failed": 0,
+  "tail": "........................................................................ [ 68%]\n.................................                                        [100%]\n105 passed in 0.84s\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 31,
+   "stop": "tests_pass",
+   "tokens": 2728,
+   "end": 66.31
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 27,
+   "stop": "tests_pass",
+   "tokens": 3432,
+   "end": 79.04
+  },
+  "server": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 34,
+   "stop": "tests_pass",
+   "tokens": 3967,
+   "end": 86.2
+  },
+  "client": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 13,
+   "stop": "tests_pass",
+   "tokens": 4373,
+   "end": 105.07
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 107.3
+  }
+ }
+}
+AGENTSDONE

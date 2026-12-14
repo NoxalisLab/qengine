@@ -1,0 +1,121 @@
+warm-up 1.4 s
+[    4.4s] text       start 
+[    4.4s] index      start 
+[    4.4s] answer     start 
+[    4.4s] cli        start 
+[   59.5s] answer     reply {'tokens': 2304, 'prompt_tokens': 1274, 'seconds': 55.11, 'ttft': 0.5, 'tok_s': 42.2}
+[   59.5s] answer     wait {'dep': 'text'}
+[   82.4s] cli        reply {'tokens': 3333, 'prompt_tokens': 1330, 'seconds': 78.01, 'ttft': 0.5, 'tok_s': 43.0}
+[   82.4s] cli        missing_files {'round': 1, 'files': ['README.md', 'tests/test_cli.py']}
+[   89.2s] text       reply {'tokens': 3750, 'prompt_tokens': 1256, 'seconds': 84.79, 'ttft': 1.05, 'tok_s': 44.8}
+[   90.3s] text       tests_fail {'round': 1, 'tail': 't_text.py:21: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  109.9s] index      reply {'tokens': 4739, 'prompt_tokens': 1284, 'seconds': 105.49, 'ttft': 1.05, 'tok_s': 45.4}
+[  109.9s] index      wait {'dep': 'text'}
+[  128.4s] cli        reply {'tokens': 2457, 'prompt_tokens': 4704, 'seconds': 46.0, 'ttft': 0.31, 'tok_s': 53.8}
+[  128.4s] cli        wait {'dep': 'text'}
+[  134.4s] text       reply {'tokens': 2572, 'prompt_tokens': 5259, 'seconds': 44.03, 'ttft': 0.38, 'tok_s': 58.9}
+[  135.3s] text       tests_fail {'round': 2, 'tail': 't_text.py:21: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  167.4s] text       reply {'tokens': 2572, 'prompt_tokens': 8099, 'seconds': 32.04, 'ttft': 0.39, 'tok_s': 81.3}
+[  168.3s] text       tests_fail {'round': 3, 'tail': 't_text.py:21: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  213.7s] text       reply {'tokens': 3707, 'prompt_tokens': 10937, 'seconds': 45.42, 'ttft': 0.54, 'tok_s': 82.6}
+[  214.6s] text       tests_fail {'round': 4, 'tail': 't_text.py:21: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  245.6s] text       reply {'tokens': 2535, 'prompt_tokens': 14912, 'seconds': 31.04, 'ttft': 0.43, 'tok_s': 82.8}
+[  246.5s] text       tests_fail {'round': 5, 'tail': 't_text.py:22: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  291.5s] text       reply {'tokens': 3726, 'prompt_tokens': 17734, 'seconds': 44.93, 'ttft': 0.22, 'tok_s': 83.3}
+[  292.4s] text       tests_fail {'round': 6, 'tail': 't_text.py:22: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_accents_r
+[  292.4s] text       end {'ok': False, 'rounds': 6}[  292.4s] cli        wait {'dep': 'index'}[  292.4s] answer     wait {'dep': 'index'}
+
+
+[  293.2s] index      tests_fail {'round': 1, 'tail': 'index.py:112: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_index.py::TestBM25IDF::test_rare_term_scores_hig
+[  333.6s] index      reply {'tokens': 3309, 'prompt_tokens': 6537, 'seconds': 40.41, 'ttft': 0.48, 'tok_s': 82.9}
+[  334.5s] index      tests_fail {'round': 2, 'tail': 'est_index.py:120: IndexError\n=========================== short test summary info ============================\nFAILED tests/test_index.py::TestBM25IDF::test_rare_term_scores_hig
+[  393.5s] index      reply {'tokens': 4333, 'prompt_tokens': 10375, 'seconds': 59.06, 'ttft': 0.4, 'tok_s': 73.9}
+[  394.4s] index      tests_pass {'round': 3, 'passed': 21, 'files': ['tests/test_index.py']}
+[  394.4s] index      end {'ok': True, 'rounds': 3}
+[  394.4s] cli        wait {'dep': 'answer'}
+[  395.2s] answer     tests_pass {'round': 1, 'passed': 11, 'files': ['ragpocket/answer.py', 'tests/test_answer.py']}
+[  395.2s] answer     end {'ok': True, 'rounds': 1}
+[  396.1s] cli        tests_fail {'round': 2, 'tail': "er '—' (U+2014)\n=========================== short test summary info ============================\nERROR tests/test_cli.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !
+[  437.2s] cli        reply {'tokens': 3276, 'prompt_tokens': 7642, 'seconds': 41.02, 'ttft': 0.54, 'tok_s': 80.9}
+[  438.1s] cli        tests_pass {'round': 3, 'passed': 12, 'files': ['ragpocket/cli.py', 'README.md', 'tests/test_cli.py']}
+[  438.1s] cli        end {'ok': True, 'rounds': 3}
+[  438.1s] integrate  start 
+[  439.5s] integrate  fail {'round': 1, 'passed': 74, 'suite_ok': False, 'smoke_ok': True, 'smoke': "wing\n[2] espresso.md#1 - Espresso\nA honeybee has five eyes: two large compound eyes and three small simple eyes called ocell
+[  473.3s] integrate  reply {'tokens': 2559, 'prompt_tokens': 15892, 'seconds': 33.81, 'ttft': 2.93, 'tok_s': 82.9}
+[  474.9s] integrate  fail {'round': 2, 'passed': 74, 'suite_ok': False, 'smoke_ok': True, 'smoke': "wing\n[2] espresso.md#1 - Espresso\nA honeybee has five eyes: two large compound eyes and three small simple eyes called ocell
+[  506.3s] integrate  reply {'tokens': 2558, 'prompt_tokens': 18972, 'seconds': 31.44, 'ttft': 0.39, 'tok_s': 82.4}
+[  507.7s] integrate  all_pass {'round': 3, 'passed': 75}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "ragpocket",
+ "project_title": "RAG Pocket",
+ "seed": 1,
+ "seed_mode": "crc32(project/agent/round)",
+ "harness": "agents3 v2 (normalized pytest timings)",
+ "warmup_s": 1.42,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797259160.52,
+ "start": 4.42,
+ "parallel_end": 438.06,
+ "end": 507.74,
+ "wall_seconds": 503.3,
+ "parallel_seconds": 433.6,
+ "completion_tokens": 47730,
+ "prompt_tokens": 126207,
+ "requests": 15,
+ "agent_rounds": 13,
+ "integration_rounds": 3,
+ "tokens_per_second_parallel_phase": 98.3,
+ "lines_written": 1622,
+ "final_suite": {
+  "ok": true,
+  "passed": 75,
+  "failed": 0,
+  "tail": "........................................................................ [ 96%]\n...                                                                      [100%]\n75 passed in N.NNs\n"
+ },
+ "per_agent": {
+  "text": {
+   "ok": false,
+   "rounds": 6,
+   "tests_passed": 1,
+   "stop": "rounds",
+   "tokens": 18862,
+   "end": 292.38
+  },
+  "index": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 21,
+   "stop": "tests_pass",
+   "tokens": 12381,
+   "end": 394.4
+  },
+  "answer": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 11,
+   "stop": "tests_pass",
+   "tokens": 2304,
+   "end": 395.22
+  },
+  "cli": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 12,
+   "stop": "tests_pass",
+   "tokens": 9066,
+   "end": 438.06
+  },
+  "integrate": {
+   "tokens": 5117,
+   "end": 507.74
+  }
+ }
+}
+AGENTSDONE

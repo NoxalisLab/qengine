@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.trace.json.gz
+# filled-in site configuration (may name hosts and key files)
+package/qengine.conf
+deploy/qengine.env
+baselines/vllm/config.env
+# local build outputs
+/qengine
+/.nccl/

@@ -1,0 +1,99 @@
+[    3.0s] scenarios  start 
+[    3.0s] model      start 
+[    3.0s] scoring    start 
+[    3.0s] report     start 
+[   47.4s] model      reply {'tokens': 2042, 'prompt_tokens': 1214, 'seconds': 44.41, 'ttft': 3.79, 'tok_s': 50.3}
+[   48.5s] model      tests_pass {'round': 1, 'passed': 18, 'files': ['evalarena/model.py', 'tests/test_model.py']}
+[   48.5s] model      end {'ok': True, 'rounds': 1}
+[   66.3s] scenarios  reply {'tokens': 3345, 'prompt_tokens': 1219, 'seconds': 63.33, 'ttft': 1.03, 'tok_s': 53.7}
+[   67.4s] scenarios  tests_fail {'round': 1, 'tail': "est_scenarios.py:258: KeyError\n=========================== short test summary info ============================\nFAILED tests/test_scenarios.py::test_validate_returns_copy - Key
+[   81.5s] scoring    reply {'tokens': 4289, 'prompt_tokens': 1232, 'seconds': 78.51, 'ttft': 1.96, 'tok_s': 56.0}
+[   81.5s] scoring    wait {'dep': 'scenarios'}
+[   82.3s] report     reply {'tokens': 4226, 'prompt_tokens': 1289, 'seconds': 79.34, 'ttft': 2.9, 'tok_s': 55.3}
+[   82.3s] report     wait {'dep': 'scenarios'}
+[   90.3s] scenarios  reply {'tokens': 1946, 'prompt_tokens': 4761, 'seconds': 22.97, 'ttft': 3.8, 'tok_s': 101.5}
+[   91.2s] scenarios  tests_pass {'round': 2, 'passed': 37, 'files': ['tests/test_scenarios.py']}
+[   91.2s] scenarios  end {'ok': True, 'rounds': 2}
+[   91.2s] report     wait {'dep': 'scoring'}
+[   92.1s] scoring    tests_fail {'round': 1, 'tail': 'ring.py:246: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_scoring.py::test_run_suite_weighted_score - asser
+[  119.1s] scoring    reply {'tokens': 3162, 'prompt_tokens': 5903, 'seconds': 27.06, 'ttft': 4.57, 'tok_s': 140.6}
+[  120.0s] scoring    tests_fail {'round': 2, 'tail': 'ring.py:265: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_scoring.py::test_run_suite_weighted_score_mixed -
+[  152.2s] scoring    reply {'tokens': 3468, 'prompt_tokens': 9427, 'seconds': 32.21, 'ttft': 7.4, 'tok_s': 139.8}
+[  153.1s] scoring    tests_pass {'round': 3, 'passed': 26, 'files': ['tests/test_scoring.py']}
+[  153.1s] scoring    end {'ok': True, 'rounds': 3}
+[  153.9s] report     tests_pass {'round': 1, 'passed': 21, 'files': ['evalarena/report.py', 'evalarena/cli.py', 'README.md', 'tests/test_report.py', 'evalarena/report.py', 'evalarena/cli.py', 'README.md', 'tests/test_report.py']}
+[  153.9s] report     end {'ok': True, 'rounds': 1}
+[  153.9s] integrate  start 
+[  155.2s] integrate  all_pass {'round': 1, 'passed': 102}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "evalarena",
+ "project_title": "Eval Arena",
+ "seed": 1,
+ "seed_mode": "crc32(project/agent/round)",
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797256713.14,
+ "start": 3.0,
+ "parallel_end": 153.9,
+ "end": 155.22,
+ "wall_seconds": 152.2,
+ "parallel_seconds": 150.9,
+ "completion_tokens": 22478,
+ "prompt_tokens": 25045,
+ "requests": 7,
+ "agent_rounds": 7,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 149.0,
+ "lines_written": 1752,
+ "final_suite": {
+  "ok": true,
+  "passed": 102,
+  "failed": 0,
+  "tail": "........................................................................ [ 70%]\n..............................                                           [100%]\n102 passed in 0.12s\n"
+ },
+ "per_agent": {
+  "scenarios": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 37,
+   "stop": "tests_pass",
+   "tokens": 5291,
+   "end": 91.23
+  },
+  "model": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 18,
+   "stop": "tests_pass",
+   "tokens": 2042,
+   "end": 48.46
+  },
+  "scoring": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 26,
+   "stop": "tests_pass",
+   "tokens": 10919,
+   "end": 153.05
+  },
+  "report": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 21,
+   "stop": "tests_pass",
+   "tokens": 4226,
+   "end": 153.9
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 155.22
+  }
+ }
+}
+AGENTSDONE

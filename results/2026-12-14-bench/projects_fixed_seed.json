@@ -1,0 +1,658 @@
+[
+ {
+  "project": "evalarena",
+  "engine": "qengine",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 181.1,
+  "completion_tokens": 25334,
+  "s_per_1000_tokens": 7.15,
+  "tok_s_parallel": 140.9,
+  "tests_passed": 101,
+  "tests_failed": 0,
+  "requests": 8,
+  "identical_to_run1": null,
+  "same_replies": 8,
+  "replies": 8,
+  "reply_sha1": [
+   [
+    "model",
+    1892658140,
+    "70a0ae96446438d8"
+   ],
+   [
+    "report",
+    1538999332,
+    "211fa3a311971d8c"
+   ],
+   [
+    "scenarios",
+    129311167,
+    "992fe85ab0ebb646"
+   ],
+   [
+    "scenarios",
+    515665925,
+    "56a3282a2c732636"
+   ],
+   [
+    "scoring",
+    1116906059,
+    "f61fa18e87605ce0"
+   ],
+   [
+    "scoring",
+    1536947185,
+    "a334bc54fe8737ae"
+   ],
+   [
+    "scoring",
+    748471143,
+    "a334bc54fe8737ae"
+   ],
+   [
+    "scoring",
+    855135940,
+    "a2ebaa4ff330b1c5"
+   ]
+  ]
+ },
+ {
+  "project": "evalarena",
+  "engine": "qengine",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 180.8,
+  "completion_tokens": 25334,
+  "s_per_1000_tokens": 7.14,
+  "tok_s_parallel": 141.1,
+  "tests_passed": 101,
+  "tests_failed": 0,
+  "requests": 8,
+  "identical_to_run1": true,
+  "same_replies": 8,
+  "replies": 8,
+  "reply_sha1": [
+   [
+    "model",
+    1892658140,
+    "70a0ae96446438d8"
+   ],
+   [
+    "report",
+    1538999332,
+    "211fa3a311971d8c"
+   ],
+   [
+    "scenarios",
+    129311167,
+    "992fe85ab0ebb646"
+   ],
+   [
+    "scenarios",
+    515665925,
+    "56a3282a2c732636"
+   ],
+   [
+    "scoring",
+    1116906059,
+    "f61fa18e87605ce0"
+   ],
+   [
+    "scoring",
+    1536947185,
+    "a334bc54fe8737ae"
+   ],
+   [
+    "scoring",
+    748471143,
+    "a334bc54fe8737ae"
+   ],
+   [
+    "scoring",
+    855135940,
+    "a2ebaa4ff330b1c5"
+   ]
+  ]
+ },
+ {
+  "project": "evalarena",
+  "engine": "vllm-opt",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 156.8,
+  "completion_tokens": 20791,
+  "s_per_1000_tokens": 7.54,
+  "tok_s_parallel": 133.7,
+  "tests_passed": 103,
+  "tests_failed": 0,
+  "requests": 8,
+  "identical_to_run1": null,
+  "same_replies": 8,
+  "replies": 8,
+  "reply_sha1": [
+   [
+    "model",
+    1892658140,
+    "f98cb9e546a6345e"
+   ],
+   [
+    "model",
+    1774647910,
+    "e6c4b54df35a4bc4"
+   ],
+   [
+    "model",
+    516016880,
+    "9dc7ce1ec27bbfac"
+   ],
+   [
+    "report",
+    1538999332,
+    "f5c9b3b76ea27598"
+   ],
+   [
+    "report",
+    1118967198,
+    "c0a9ff555988b5d2"
+   ],
+   [
+    "report",
+    901063944,
+    "cd8111ba9f4cae90"
+   ],
+   [
+    "scenarios",
+    129311167,
+    "bdc25978ee91d808"
+   ],
+   [
+    "scoring",
+    1116906059,
+    "7f5e93c24b22d593"
+   ]
+  ]
+ },
+ {
+  "project": "evalarena",
+  "engine": "vllm-opt",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 152.9,
+  "completion_tokens": 19133,
+  "s_per_1000_tokens": 7.99,
+  "tok_s_parallel": 126.3,
+  "tests_passed": 117,
+  "tests_failed": 0,
+  "requests": 6,
+  "identical_to_run1": false,
+  "same_replies": 0,
+  "replies": 6,
+  "reply_sha1": [
+   [
+    "model",
+    1892658140,
+    "83663ed122d79a57"
+   ],
+   [
+    "report",
+    1538999332,
+    "4136a38a29f7af12"
+   ],
+   [
+    "report",
+    1118967198,
+    "aeddeb55b6857375"
+   ],
+   [
+    "scenarios",
+    129311167,
+    "dfb29e07893a7335"
+   ],
+   [
+    "scoring",
+    1116906059,
+    "d128bcd3e5859507"
+   ],
+   [
+    "scoring",
+    1536947185,
+    "9ce2ee4a2e62e5e1"
+   ]
+  ]
+ },
+ {
+  "project": "mcpforge",
+  "engine": "qengine",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 131.2,
+  "completion_tokens": 18086,
+  "s_per_1000_tokens": 7.25,
+  "tok_s_parallel": 140.2,
+  "tests_passed": 88,
+  "tests_failed": 0,
+  "requests": 7,
+  "identical_to_run1": null,
+  "same_replies": 7,
+  "replies": 7,
+  "reply_sha1": [
+   [
+    "client",
+    528313495,
+    "9f752f4b76e4b652"
+   ],
+   [
+    "client",
+    108281133,
+    "e9968a17ded65ae1"
+   ],
+   [
+    "client",
+    1903365563,
+    "a5087c2b7f09ba20"
+   ],
+   [
+    "protocol",
+    833537127,
+    "9f7bf2cf1a9cdc02"
+   ],
+   [
+    "server",
+    1803812054,
+    "700ac977928f3185"
+   ],
+   [
+    "server",
+    1921690988,
+    "0e74ba9ad59254cb"
+   ],
+   [
+    "tools",
+    754557258,
+    "4b7c5b723a6ca3d0"
+   ]
+  ]
+ },
+ {
+  "project": "mcpforge",
+  "engine": "qengine",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 129.8,
+  "completion_tokens": 18086,
+  "s_per_1000_tokens": 7.18,
+  "tok_s_parallel": 141.6,
+  "tests_passed": 88,
+  "tests_failed": 0,
+  "requests": 7,
+  "identical_to_run1": true,
+  "same_replies": 7,
+  "replies": 7,
+  "reply_sha1": [
+   [
+    "client",
+    528313495,
+    "9f752f4b76e4b652"
+   ],
+   [
+    "client",
+    108281133,
+    "e9968a17ded65ae1"
+   ],
+   [
+    "client",
+    1903365563,
+    "a5087c2b7f09ba20"
+   ],
+   [
+    "protocol",
+    833537127,
+    "9f7bf2cf1a9cdc02"
+   ],
+   [
+    "server",
+    1803812054,
+    "700ac977928f3185"
+   ],
+   [
+    "server",
+    1921690988,
+    "0e74ba9ad59254cb"
+   ],
+   [
+    "tools",
+    754557258,
+    "4b7c5b723a6ca3d0"
+   ]
+  ]
+ },
+ {
+  "project": "mcpforge",
+  "engine": "vllm-opt",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 142.0,
+  "completion_tokens": 16849,
+  "s_per_1000_tokens": 8.43,
+  "tok_s_parallel": 120.6,
+  "tests_passed": 106,
+  "tests_failed": 0,
+  "requests": 6,
+  "identical_to_run1": null,
+  "same_replies": 6,
+  "replies": 6,
+  "reply_sha1": [
+   [
+    "client",
+    528313495,
+    "16183e17c307c2a1"
+   ],
+   [
+    "client",
+    108281133,
+    "2a65c80153c7fe0d"
+   ],
+   [
+    "protocol",
+    833537127,
+    "f3ebda730b58a5ae"
+   ],
+   [
+    "server",
+    1803812054,
+    "d8dee909e5ea42da"
+   ],
+   [
+    "server",
+    1921690988,
+    "c112173054b976a0"
+   ],
+   [
+    "tools",
+    754557258,
+    "4be3a10ca0961b12"
+   ]
+  ]
+ },
+ {
+  "project": "mcpforge",
+  "engine": "vllm-opt",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 171.7,
+  "completion_tokens": 19930,
+  "s_per_1000_tokens": 8.62,
+  "tok_s_parallel": 117.6,
+  "tests_passed": 105,
+  "tests_failed": 0,
+  "requests": 9,
+  "identical_to_run1": false,
+  "same_replies": 0,
+  "replies": 9,
+  "reply_sha1": [
+   [
+    "client",
+    528313495,
+    "642481043c70869d"
+   ],
+   [
+    "client",
+    108281133,
+    "31f3e9d0197aebeb"
+   ],
+   [
+    "protocol",
+    833537127,
+    "39b3b0f2ddf31905"
+   ],
+   [
+    "protocol",
+    682071517,
+    "e8e7a8c8e89d5504"
+   ],
+   [
+    "server",
+    1803812054,
+    "a3bb3d3ec0850119"
+   ],
+   [
+    "server",
+    1921690988,
+    "9de6259675358eda"
+   ],
+   [
+    "server",
+    93167098,
+    "83fea5ba9b645ef2"
+   ],
+   [
+    "tools",
+    754557258,
+    "9af9826f5921920d"
+   ],
+   [
+    "tools",
+    904982768,
+    "a483e5122a584b57"
+   ]
+  ]
+ },
+ {
+  "project": "ragpocket",
+  "engine": "qengine",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 102.0,
+  "completion_tokens": 16349,
+  "s_per_1000_tokens": 6.24,
+  "tok_s_parallel": 162.5,
+  "tests_passed": 86,
+  "tests_failed": 0,
+  "requests": 5,
+  "identical_to_run1": null,
+  "same_replies": 5,
+  "replies": 5,
+  "reply_sha1": [
+   [
+    "answer",
+    924468035,
+    "86a01347d61e0ce5"
+   ],
+   [
+    "cli",
+    1168898393,
+    "75521819d29dc7cb"
+   ],
+   [
+    "index",
+    935950148,
+    "dd24d8920a6eaa49"
+   ],
+   [
+    "text",
+    1583362872,
+    "6fc7e34880784cbb"
+   ],
+   [
+    "text",
+    1198088834,
+    "1911addb8b95f175"
+   ]
+  ]
+ },
+ {
+  "project": "ragpocket",
+  "engine": "qengine",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 103.5,
+  "completion_tokens": 16349,
+  "s_per_1000_tokens": 6.33,
+  "tok_s_parallel": 160.3,
+  "tests_passed": 86,
+  "tests_failed": 0,
+  "requests": 5,
+  "identical_to_run1": true,
+  "same_replies": 5,
+  "replies": 5,
+  "reply_sha1": [
+   [
+    "answer",
+    924468035,
+    "86a01347d61e0ce5"
+   ],
+   [
+    "cli",
+    1168898393,
+    "75521819d29dc7cb"
+   ],
+   [
+    "index",
+    935950148,
+    "dd24d8920a6eaa49"
+   ],
+   [
+    "text",
+    1583362872,
+    "6fc7e34880784cbb"
+   ],
+   [
+    "text",
+    1198088834,
+    "1911addb8b95f175"
+   ]
+  ]
+ },
+ {
+  "project": "ragpocket",
+  "engine": "vllm-opt",
+  "run": 1,
+  "success": true,
+  "wall_seconds": 503.3,
+  "completion_tokens": 47730,
+  "s_per_1000_tokens": 10.54,
+  "tok_s_parallel": 98.3,
+  "tests_passed": 75,
+  "tests_failed": 0,
+  "requests": 15,
+  "identical_to_run1": null,
+  "same_replies": 15,
+  "replies": 15,
+  "reply_sha1": [
+   [
+    "answer",
+    924468035,
+    "13b70c6a4e618c09"
+   ],
+   [
+    "cli",
+    1168898393,
+    "f8245f51b74582d1"
+   ],
+   [
+    "cli",
+    1554163939,
+    "91a7dec090730a65"
+   ],
+   [
+    "cli",
+    732272757,
+    "219b9eebaf25cbab"
+   ],
+   [
+    "index",
+    935950148,
+    "c64a4a8f290cf443"
+   ],
+   [
+    "index",
+    784344830,
+    "ed882ae9d9c4fb94"
+   ],
+   [
+    "index",
+    1506219624,
+    "0ca137f0dad2ff3a"
+   ],
+   [
+    "integrate",
+    450878280,
+    "c17cb9f7f40b4b18"
+   ],
+   [
+    "integrate",
+    64391922,
+    "c1d7d95b33b50ac5"
+   ],
+   [
+    "text",
+    1583362872,
+    "99bcce885f21b662"
+   ],
+   [
+    "text",
+    1198088834,
+    "a45f51471a4428a8"
+   ],
+   [
+    "text",
+    812536340,
+    "e34a2d120fdd080e"
+   ],
+   [
+    "text",
+    772458423,
+    "3a3b2ce1196d2f4f"
+   ],
+   [
+    "text",
+    1494087457,
+    "087d7201c9f92aa6"
+   ],
+   [
+    "text",
+    1074046619,
+    "38355fdf80829f76"
+   ]
+  ]
+ },
+ {
+  "project": "ragpocket",
+  "engine": "vllm-opt",
+  "run": 2,
+  "success": true,
+  "wall_seconds": 77.4,
+  "completion_tokens": 11829,
+  "s_per_1000_tokens": 6.54,
+  "tok_s_parallel": 155.6,
+  "tests_passed": 61,
+  "tests_failed": 0,
+  "requests": 4,
+  "identical_to_run1": false,
+  "same_replies": 0,
+  "replies": 4,
+  "reply_sha1": [
+   [
+    "answer",
+    924468035,
+    "146d092b27512118"
+   ],
+   [
+    "cli",
+    1168898393,
+    "c36ccf5512e83693"
+   ],
+   [
+    "index",
+    935950148,
+    "1c58680a8848b8a7"
+   ],
+   [
+    "text",
+    1583362872,
+    "77142e16d3e5cc79"
+   ]
+  ]
+ }
+]

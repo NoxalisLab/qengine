@@ -1,0 +1,253 @@
+2026-12-14 11:03:58 SESSION s01 q: p:mcpforge:11:0 p:ragpocket:11:0 p:evalarena:11:0 sb1
+2026-12-14 11:03:58 lock wait
+2026-12-14 11:04:03 lock ACQUIRED
+2026-12-14 11:04:03 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 11:06:53 qengine UP after 168 s
+2026-12-14 11:06:53 engine ready after 170s of lock
+2026-12-14 11:06:53 STEP p:mcpforge:11:0 (held 170s)
+2026-12-14 11:06:53 STEP p:ragpocket:11:0 (held 170s)
+2026-12-14 11:06:53 STEP p:evalarena:11:0 (held 170s)
+2026-12-14 11:06:53 STEP sb1 (held 170s)
+2026-12-14 11:06:53 steps finished s01
+2026-12-14 11:07:10 qengine DOWN s01
+2026-12-14 11:07:10 lock released
+2026-12-14 11:07:10 SESSION END s01
+2026-12-14 11:08:54 SESSION s01 q: p:mcpforge:11:0 p:ragpocket:11:0 p:evalarena:11:0 sb1
+2026-12-14 11:08:54 lock wait
+2026-12-14 11:20:03 lock ACQUIRED
+2026-12-14 11:20:04 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 11:23:14 qengine UP after 188 s
+2026-12-14 11:23:14 engine ready after 191s of lock
+2026-12-14 11:23:14 STEP p:mcpforge:11:0 (held 191s)
+2026-12-14 11:25:49 STEP p:ragpocket:11:0 (held 346s)
+2026-12-14 11:28:14 STEP p:evalarena:11:0 (held 491s)
+2026-12-14 11:28:46 SESSION s02 opt: sb1 cbT0 cbT6 p:mcpforge:101:1 p:ragpocket:101:1
+2026-12-14 11:28:46 lock wait
+2026-12-14 11:30:04 STEP sb1 (held 601s)
+2026-12-14 11:31:39 steps finished s01
+2026-12-14 11:31:54 qengine DOWN s01
+2026-12-14 11:31:54 lock released
+2026-12-14 11:31:54 SESSION END s01
+2026-12-14 11:41:36 SESSION s03 bf16: sb1 cbT0 cbT6
+2026-12-14 11:41:36 lock wait
+2026-12-14 11:43:55 lock ACQUIRED
+2026-12-14 11:43:56 vup opt: serve.py start 
+2026-12-14 11:46:08 vllm opt UP after 130 s
+2026-12-14 11:46:08 engine ready after 133s of lock
+2026-12-14 11:46:08 STEP sb1 (held 133s)
+2026-12-14 11:48:24 STEP cbT0 (held 269s)
+2026-12-14 11:52:28 STEP cbT6 (held 513s)
+2026-12-14 11:54:52 SESSION s04 q: sb2 cbT0 cbT6 p:mcpforge:101:1 p:ragpocket:101:1
+2026-12-14 11:54:52 lock wait
+2026-12-14 11:56:38 SKIP p:mcpforge:101:1 (held 763s, est 780s)
+2026-12-14 11:56:38 SKIP p:ragpocket:101:1 (held 763s, est 780s)
+2026-12-14 11:56:38 steps finished s02
+2026-12-14 11:56:58 vllm DOWN s02
+2026-12-14 11:56:59 lock released
+2026-12-14 11:56:59 SESSION END s02
+2026-12-14 11:57:06 lock ACQUIRED
+2026-12-14 11:57:07 vup bf16: serve.py start --drop=--kv-cache-dtype --drop=--attention-config.indexer_kv_dtype
+2026-12-14 11:59:37 vllm bf16 UP after 150 s
+2026-12-14 11:59:37 engine ready after 151s of lock
+2026-12-14 11:59:37 STEP sb1 (held 151s)
+2026-12-14 12:01:57 STEP cbT0 (held 291s)
+2026-12-14 12:06:03 STEP cbT6 (held 537s)
+2026-12-14 12:08:24 SESSION s05 opt: sb2 p:evalarena:101:1 p:mcpforge:101:1 p:ragpocket:101:1
+2026-12-14 12:08:24 lock wait
+2026-12-14 12:10:14 steps finished s03
+2026-12-14 12:10:33 vllm DOWN s03
+2026-12-14 12:10:33 lock released
+2026-12-14 12:10:33 SESSION END s03
+2026-12-14 12:20:07 lock ACQUIRED
+2026-12-14 12:20:08 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 12:23:14 qengine UP after 184 s
+2026-12-14 12:23:14 engine ready after 187s of lock
+2026-12-14 12:23:14 STEP sb2 (held 187s)
+2026-12-14 12:25:58 STEP cbT0 (held 351s)
+2026-12-14 12:28:59 STEP cbT6 (held 532s)
+2026-12-14 12:32:09 STEP p:mcpforge:101:1 (held 722s)
+2026-12-14 12:32:13 SESSION s06 bf16: sb2 sb3
+2026-12-14 12:32:13 lock wait
+2026-12-14 12:34:18 SKIP p:ragpocket:101:1 (held 851s, est 660s)
+2026-12-14 12:34:18 steps finished s04
+2026-12-14 12:34:34 qengine DOWN s04
+2026-12-14 12:34:34 lock released
+2026-12-14 12:34:34 SESSION END s04
+2026-12-14 12:34:56 lock ACQUIRED
+2026-12-14 12:34:57 vup opt: serve.py start 
+2026-12-14 12:35:26 SESSION s07 q: p:ragpocket:101:1 p:evalarena:101:1 p:mcpforge:202:2 p:ragpocket:202:2 p:evalarena:202:2 sb3
+2026-12-14 12:35:26 lock wait
+2026-12-14 12:37:18 vllm opt UP after 140 s
+2026-12-14 12:37:18 engine ready after 142s of lock
+2026-12-14 12:37:18 STEP sb2 (held 142s)
+2026-12-14 12:39:36 STEP p:evalarena:101:1 (held 280s)
+2026-12-14 12:41:46 STEP p:mcpforge:101:1 (held 410s)
+2026-12-14 12:44:37 STEP p:ragpocket:101:1 (held 581s)
+2026-12-14 12:44:55 SESSION s08 opt: p:mcpforge:202:2 p:ragpocket:202:2 p:evalarena:202:2 p:mcpforge:303:3 p:ragpocket:303:3 sb3
+2026-12-14 12:44:55 lock wait
+2026-12-14 12:46:59 steps finished s05
+2026-12-14 12:47:19 vllm DOWN s05
+2026-12-14 12:47:19 lock released
+2026-12-14 12:47:19 SESSION END s05
+2026-12-14 13:16:09 lock ACQUIRED
+2026-12-14 13:16:10 vup bf16: serve.py start --drop=--kv-cache-dtype --drop=--attention-config.indexer_kv_dtype
+2026-12-14 13:18:21 vllm bf16 UP after 130 s
+2026-12-14 13:18:21 engine ready after 132s of lock
+2026-12-14 13:18:21 STEP sb2 (held 132s)
+2026-12-14 13:20:40 STEP sb3 (held 271s)
+2026-12-14 13:22:59 steps finished s06
+2026-12-14 13:23:19 vllm DOWN s06
+2026-12-14 13:23:19 lock released
+2026-12-14 13:23:19 SESSION END s06
+2026-12-14 13:23:43 lock ACQUIRED
+2026-12-14 13:23:44 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 13:26:53 qengine UP after 188 s
+2026-12-14 13:26:53 engine ready after 190s of lock
+2026-12-14 13:26:53 STEP p:ragpocket:101:1 (held 190s)
+2026-12-14 13:30:02 STEP p:evalarena:101:1 (held 379s)
+2026-12-14 13:31:27 STEP p:mcpforge:202:2 (held 464s)
+2026-12-14 13:36:45 SKIP p:ragpocket:202:2 (held 782s, est 660s)
+2026-12-14 13:36:45 SKIP p:evalarena:202:2 (held 782s, est 660s)
+2026-12-14 13:36:45 STEP sb3 (held 782s)
+2026-12-14 13:38:18 steps finished s07
+2026-12-14 13:38:33 qengine DOWN s07
+2026-12-14 13:38:33 lock released
+2026-12-14 13:38:33 SESSION END s07
+2026-12-14 13:38:50 lock ACQUIRED
+2026-12-14 13:38:51 SESSION s09 q: p:ragpocket:202:2 p:evalarena:202:2 p:mcpforge:303:3 p:ragpocket:303:3 p:evalarena:303:3
+2026-12-14 13:38:51 lock wait
+2026-12-14 13:38:51 vup opt: serve.py start 
+2026-12-14 13:41:02 vllm opt UP after 130 s
+2026-12-14 13:41:02 engine ready after 132s of lock
+2026-12-14 13:41:02 STEP p:mcpforge:202:2 (held 132s)
+2026-12-14 13:42:46 STEP p:ragpocket:202:2 (held 236s)
+2026-12-14 13:46:24 STEP p:evalarena:202:2 (held 454s)
+2026-12-14 13:48:46 STEP p:mcpforge:303:3 (held 596s)
+2026-12-14 13:50:40 STEP p:ragpocket:303:3 (held 710s)
+2026-12-14 13:53:12 STEP sb3 (held 862s)
+2026-12-14 13:53:44 SESSION s10 opt: p:evalarena:303:3 cbT0 cbT6
+2026-12-14 13:53:44 lock wait
+2026-12-14 13:55:28 steps finished s08
+2026-12-14 13:55:48 vllm DOWN s08
+2026-12-14 13:55:48 lock released
+2026-12-14 13:55:48 SESSION END s08
+2026-12-14 14:08:27 SESSION s11 q: r:mcpforge:1 r:ragpocket:1 r:evalarena:1 r:mcpforge:2 r:ragpocket:2
+2026-12-14 14:08:27 lock wait
+2026-12-14 14:12:08 lock ACQUIRED
+2026-12-14 14:12:09 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 14:12:37 SESSION s12 opt: r:mcpforge:1 r:ragpocket:1 r:evalarena:1 r:mcpforge:2 r:ragpocket:2
+2026-12-14 14:12:37 lock wait
+2026-12-14 14:15:10 qengine UP after 180 s
+2026-12-14 14:15:10 engine ready after 182s of lock
+2026-12-14 14:15:10 STEP p:ragpocket:202:2 (held 182s)
+2026-12-14 14:17:54 STEP p:evalarena:202:2 (held 346s)
+2026-12-14 14:19:19 STEP p:mcpforge:303:3 (held 431s)
+2026-12-14 14:21:27 STEP p:ragpocket:303:3 (held 559s)
+2026-12-14 14:27:15 SKIP p:evalarena:303:3 (held 907s, est 660s)
+2026-12-14 14:27:15 steps finished s09
+2026-12-14 14:27:30 qengine DOWN s09
+2026-12-14 14:27:30 lock released
+2026-12-14 14:27:30 SESSION END s09
+2026-12-14 14:27:39 lock ACQUIRED
+2026-12-14 14:27:40 vup opt: serve.py start 
+2026-12-14 14:28:06 SESSION s13 q: p:evalarena:303:3 r:evalarena:2 cbT0 cbT6
+2026-12-14 14:28:06 lock wait
+2026-12-14 14:29:46 vllm opt UP after 125 s
+2026-12-14 14:29:46 engine ready after 127s of lock
+2026-12-14 14:29:46 STEP p:evalarena:303:3 (held 127s)
+2026-12-14 14:31:21 STEP cbT0 (held 222s)
+2026-12-14 14:35:27 STEP cbT6 (held 468s)
+2026-12-14 14:39:37 steps finished s10
+2026-12-14 14:39:56 vllm DOWN s10
+2026-12-14 14:39:56 lock released
+2026-12-14 14:39:56 SESSION END s10
+2026-12-14 14:50:21 lock ACQUIRED
+2026-12-14 14:50:21 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 14:53:23 qengine UP after 180 s
+2026-12-14 14:53:23 engine ready after 182s of lock
+2026-12-14 14:53:23 STEP r:mcpforge:1 (held 182s)
+2026-12-14 14:56:37 STEP r:ragpocket:1 (held 376s)
+2026-12-14 14:58:30 STEP r:evalarena:1 (held 489s)
+2026-12-14 15:01:10 STEP r:mcpforge:2 (held 649s)
+2026-12-14 15:03:30 SKIP r:ragpocket:2 (held 789s, est 660s)
+2026-12-14 15:03:30 steps finished s11
+2026-12-14 15:03:45 qengine DOWN s11
+2026-12-14 15:03:45 lock released
+2026-12-14 15:03:45 SESSION END s11
+2026-12-14 15:05:33 SESSION s14 q: r:mcpforge:1 r:ragpocket:1 r:evalarena:1 r:mcpforge:2 r:ragpocket:2
+2026-12-14 15:05:33 lock wait
+2026-12-14 15:06:45 SESSION s15 q: p:ragpocket:101:1 p:ragpocket:202:2
+2026-12-14 15:06:45 lock wait
+2026-12-14 15:34:25 lock ACQUIRED
+2026-12-14 15:34:26 vup opt: serve.py start 
+2026-12-14 15:36:42 vllm opt UP after 135 s
+2026-12-14 15:36:42 engine ready after 137s of lock
+2026-12-14 15:36:42 STEP r:mcpforge:1 (held 137s)
+2026-12-14 15:39:16 STEP r:ragpocket:1 (held 291s)
+2026-12-14 15:47:49 SKIP r:evalarena:1 (held 804s, est 660s)
+2026-12-14 15:47:49 SKIP r:mcpforge:2 (held 804s, est 660s)
+2026-12-14 15:47:49 SKIP r:ragpocket:2 (held 804s, est 660s)
+2026-12-14 15:47:49 steps finished s12
+2026-12-14 15:48:09 vllm DOWN s12
+2026-12-14 15:48:09 lock released
+2026-12-14 15:48:09 SESSION END s12
+2026-12-14 15:48:26 SESSION s16 opt: r:evalarena:1 r:mcpforge:2 r:evalarena:2 r:ragpocket:2
+2026-12-14 15:48:26 lock wait
+2026-12-14 15:48:27 lock ACQUIRED
+2026-12-14 15:48:28 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 15:51:25 qengine UP after 176 s
+2026-12-14 15:51:25 engine ready after 178s of lock
+2026-12-14 15:51:25 STEP p:evalarena:303:3 (held 178s)
+2026-12-14 15:54:25 STEP r:evalarena:2 (held 358s)
+2026-12-14 15:57:38 STEP cbT0 (held 551s)
+2026-12-14 16:00:38 STEP cbT6 (held 731s)
+2026-12-14 16:03:48 steps finished s13
+2026-12-14 16:04:03 qengine DOWN s13
+2026-12-14 16:04:03 lock released
+2026-12-14 16:04:03 SESSION END s13
+2026-12-14 16:04:12 lock ACQUIRED
+2026-12-14 16:04:13 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 16:07:14 qengine UP after 180 s
+2026-12-14 16:07:14 engine ready after 182s of lock
+2026-12-14 16:07:14 STEP r:mcpforge:1 (held 182s)
+2026-12-14 16:10:48 STEP r:ragpocket:1 (held 396s)
+2026-12-14 16:12:43 STEP r:evalarena:1 (held 511s)
+2026-12-14 16:15:57 STEP r:mcpforge:2 (held 705s)
+2026-12-14 16:18:20 SKIP r:ragpocket:2 (held 848s, est 660s)
+2026-12-14 16:18:20 steps finished s14
+2026-12-14 16:18:35 qengine DOWN s14
+2026-12-14 16:18:35 lock released
+2026-12-14 16:18:35 SESSION END s14
+2026-12-14 16:18:45 lock ACQUIRED
+2026-12-14 16:18:46 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 16:19:32 SESSION s17 q: r:ragpocket:2
+2026-12-14 16:19:32 lock wait
+2026-12-14 16:21:47 qengine UP after 180 s
+2026-12-14 16:21:47 engine ready after 182s of lock
+2026-12-14 16:21:47 STEP p:ragpocket:101:1 (held 182s)
+2026-12-14 16:25:31 STEP p:ragpocket:202:2 (held 406s)
+2026-12-14 16:27:25 steps finished s15
+2026-12-14 16:27:40 qengine DOWN s15
+2026-12-14 16:27:40 lock released
+2026-12-14 16:27:40 SESSION END s15
+2026-12-14 16:48:39 lock ACQUIRED
+2026-12-14 16:48:40 vup opt: serve.py start 
+2026-12-14 16:50:51 vllm opt UP after 130 s
+2026-12-14 16:50:51 engine ready after 132s of lock
+2026-12-14 16:50:51 STEP r:evalarena:1 (held 132s)
+2026-12-14 16:53:38 STEP r:mcpforge:2 (held 299s)
+2026-12-14 16:56:41 STEP r:evalarena:2 (held 482s)
+2026-12-14 16:59:23 STEP r:ragpocket:2 (held 644s)
+2026-12-14 17:00:51 steps finished s16
+2026-12-14 17:01:10 vllm DOWN s16
+2026-12-14 17:01:10 lock released
+2026-12-14 17:01:10 SESSION END s16
+2026-12-14 17:01:26 lock ACQUIRED
+2026-12-14 17:01:26 qup int2/qengine.int2 [QE_STEP_AHEAD=1 QE_LAZY_HEAD=1]
+2026-12-14 17:04:24 qengine UP after 176 s
+2026-12-14 17:04:24 engine ready after 178s of lock
+2026-12-14 17:04:24 STEP r:ragpocket:2 (held 178s)
+2026-12-14 17:07:17 steps finished s17
+2026-12-14 17:07:32 qengine DOWN s17
+2026-12-14 17:07:32 lock released
+2026-12-14 17:07:32 SESSION END s17

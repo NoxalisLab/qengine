@@ -1,0 +1,11 @@
+14:31:21 p:evalarena:303:3 1
+CB vllm-opt T=0.0 conc=1: wall 94.3s tok 6379 aggregate 67.6 tok/s, per request 69.8 tok/s, ttft mean 0.113s max 0.281s
+CB vllm-opt T=0.0 conc=2: wall 63.2s tok 6393 aggregate 101.1 tok/s, per request 52.35 tok/s, ttft mean 0.16s max 0.17s
+CB vllm-opt T=0.0 conc=4: wall 43.8s tok 6388 aggregate 145.8 tok/s, per request 37.92 tok/s, ttft mean 0.197s max 0.253s
+CB vllm-opt T=0.0 conc=8: wall 44.1s tok 6395 aggregate 145.0 tok/s, per request 38.29 tok/s, ttft mean 8.51s max 12.906s
+CBDONE
+CB vllm-opt T=0.6 conc=1: wall 95.6s tok 6382 aggregate 66.8 tok/s, per request 68.61 tok/s, ttft mean 0.096s max 0.135s
+CB vllm-opt T=0.6 conc=2: wall 63.7s tok 6382 aggregate 100.2 tok/s, per request 51.79 tok/s, ttft mean 0.155s max 0.172s
+CB vllm-opt T=0.6 conc=4: wall 44.8s tok 6400 aggregate 142.9 tok/s, per request 37.56 tok/s, ttft mean 0.192s max 0.222s
+CB vllm-opt T=0.6 conc=8: wall 45.2s tok 6400 aggregate 141.6 tok/s, per request 37.18 tok/s, ttft mean 8.676s max 12.799s
+CBDONE

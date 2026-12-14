@@ -1,0 +1,102 @@
+warm-up 73.8 s
+[   76.8s] protocol   start 
+[   76.8s] tools      start [   76.8s] server     start 
+
+[   76.8s] client     start 
+[  124.4s] protocol   reply {'tokens': 2306, 'prompt_tokens': 1466, 'seconds': 47.6, 'ttft': 2.52, 'tok_s': 51.2}
+[  125.8s] protocol   tests_pass {'round': 1, 'passed': 22, 'files': ['mcpforge/protocol.py', 'tests/test_protocol.py']}
+[  125.8s] protocol   end {'ok': True, 'rounds': 1}
+[  132.5s] client     reply {'tokens': 2640, 'prompt_tokens': 1543, 'seconds': 55.71, 'ttft': 4.68, 'tok_s': 51.7}
+[  132.5s] client     wait {'dep': 'tools'}
+[  139.6s] server     reply {'tokens': 3374, 'prompt_tokens': 1493, 'seconds': 62.83, 'ttft': 3.57, 'tok_s': 56.9}
+[  139.6s] server     wait {'dep': 'tools'}
+[  156.5s] tools      reply {'tokens': 5553, 'prompt_tokens': 1471, 'seconds': 79.74, 'ttft': 1.43, 'tok_s': 70.9}
+[  157.8s] tools      tests_pass {'round': 1, 'passed': 35, 'files': ['mcpforge/tools.py', 'tests/test_tools.py']}
+[  157.8s] tools      end {'ok': True, 'rounds': 1}[  157.8s] client     wait {'dep': 'server'}
+
+[  158.7s] server     tests_fail {'round': 1, 'tail': 'protocol.py)\n=========================== short test summary info ============================\nERROR tests/test_server.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !
+[  168.4s] server     reply {'tokens': 788, 'prompt_tokens': 5147, 'seconds': 9.75, 'ttft': 4.11, 'tok_s': 139.7}
+[  169.2s] server     tests_pass {'round': 2, 'passed': 19, 'files': ['mcpforge/server.py']}
+[  169.2s] server     end {'ok': True, 'rounds': 2}
+[  170.4s] client     tests_fail {'round': 1, 'tail': 'forge/client.py:45: RPCError\n=========================== short test summary info ============================\nFAILED tests/test_client.py::test_tool_error_unknown_tool - mcpfor
+[  182.6s] client     reply {'tokens': 1201, 'prompt_tokens': 4741, 'seconds': 12.23, 'ttft': 3.66, 'tok_s': 140.1}
+[  183.8s] client     tests_fail {'round': 2, 'tail': 'forge/client.py:45: RPCError\n=========================== short test summary info ============================\nFAILED tests/test_client.py::test_tool_error_unknown_tool - mcpfor
+[  204.3s] client     reply {'tokens': 2224, 'prompt_tokens': 6500, 'seconds': 20.55, 'ttft': 5.02, 'tok_s': 143.2}
+[  205.8s] client     tests_pass {'round': 3, 'passed': 12, 'files': ['mcpforge/client.py', 'tests/test_client.py']}
+[  205.8s] client     end {'ok': True, 'rounds': 3}
+[  205.8s] integrate  start 
+[  207.9s] integrate  all_pass {'round': 1, 'passed': 88}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 1,
+ "seed_mode": "crc32(project/agent/round)",
+ "harness": "agents3 v2 (normalized pytest timings)",
+ "warmup_s": 73.77,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797260911.45,
+ "start": 76.78,
+ "parallel_end": 205.81,
+ "end": 207.94,
+ "wall_seconds": 131.2,
+ "parallel_seconds": 129.0,
+ "completion_tokens": 18086,
+ "prompt_tokens": 22361,
+ "requests": 7,
+ "agent_rounds": 7,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 140.2,
+ "lines_written": 1639,
+ "final_suite": {
+  "ok": true,
+  "passed": 88,
+  "failed": 0,
+  "tail": "........................................................................ [ 81%]\n................                                                         [100%]\n88 passed in N.NNs\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 22,
+   "stop": "tests_pass",
+   "tokens": 2306,
+   "end": 125.83
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 35,
+   "stop": "tests_pass",
+   "tokens": 5553,
+   "end": 157.75
+  },
+  "server": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 19,
+   "stop": "tests_pass",
+   "tokens": 4162,
+   "end": 169.24
+  },
+  "client": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 12,
+   "stop": "tests_pass",
+   "tokens": 6065,
+   "end": 205.81
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 207.94
+  }
+ }
+}
+AGENTSDONE

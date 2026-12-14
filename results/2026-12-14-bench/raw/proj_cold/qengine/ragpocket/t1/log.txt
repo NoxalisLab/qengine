@@ -1,0 +1,101 @@
+[    3.0s] text       start 
+[    3.0s] index      start 
+[    3.0s] answer     start 
+[    3.0s] cli        start 
+[  113.6s] cli        reply {'tokens': 2913, 'prompt_tokens': 1330, 'seconds': 110.59, 'ttft': 48.51, 'tok_s': 46.9}
+[  113.6s] cli        wait {'dep': 'text'}
+[  116.5s] text       reply {'tokens': 3178, 'prompt_tokens': 1256, 'seconds': 113.48, 'ttft': 50.37, 'tok_s': 50.4}
+[  118.2s] text       tests_fail {'round': 1, 'tail': 't_text.py:20: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_german_um
+[  124.4s] answer     reply {'tokens': 3448, 'prompt_tokens': 1274, 'seconds': 121.44, 'ttft': 51.3, 'tok_s': 49.2}
+[  124.4s] answer     wait {'dep': 'text'}
+[  125.0s] index      reply {'tokens': 3674, 'prompt_tokens': 1284, 'seconds': 121.99, 'ttft': 49.44, 'tok_s': 50.6}
+[  125.0s] index      wait {'dep': 'text'}
+[  136.9s] text       reply {'tokens': 1906, 'prompt_tokens': 4682, 'seconds': 18.67, 'ttft': 3.85, 'tok_s': 128.6}
+[  137.8s] text       tests_fail {'round': 2, 'tail': 't_text.py:21: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestNormalize::test_normalize_german_um
+[  156.5s] text       reply {'tokens': 1910, 'prompt_tokens': 6854, 'seconds': 18.77, 'ttft': 5.29, 'tok_s': 141.7}
+[  157.4s] text       tests_fail {'round': 3, 'tail': '_text.py:69: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestTokenize::test_tokenize_keeps_number
+[  177.8s] text       reply {'tokens': 1912, 'prompt_tokens': 8971, 'seconds': 20.46, 'ttft': 6.92, 'tok_s': 141.2}
+[  178.7s] text       tests_pass {'round': 4, 'passed': 30, 'files': ['tests/test_text.py']}
+[  178.7s] text       end {'ok': True, 'rounds': 4}
+[  178.7s] answer     wait {'dep': 'index'}
+[  178.7s] cli        wait {'dep': 'index'}
+[  179.6s] index      tests_pass {'round': 1, 'passed': 22, 'files': ['ragpocket/index.py', 'tests/test_index.py']}
+[  179.6s] index      end {'ok': True, 'rounds': 1}
+[  179.6s] cli        wait {'dep': 'answer'}
+[  180.5s] answer     tests_pass {'round': 1, 'passed': 18, 'files': ['ragpocket/answer.py', 'tests/test_answer.py']}
+[  180.5s] answer     end {'ok': True, 'rounds': 1}
+[  181.3s] cli        tests_pass {'round': 1, 'passed': 11, 'files': ['ragpocket/cli.py', 'README.md', 'tests/test_cli.py']}
+[  181.3s] cli        end {'ok': True, 'rounds': 1}
+[  181.3s] integrate  start 
+[  182.8s] integrate  all_pass {'round': 1, 'passed': 81}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "ragpocket",
+ "project_title": "RAG Pocket",
+ "seed": 101,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797251217.02,
+ "start": 3.0,
+ "parallel_end": 181.33,
+ "end": 182.78,
+ "wall_seconds": 179.8,
+ "parallel_seconds": 178.3,
+ "completion_tokens": 18941,
+ "prompt_tokens": 25651,
+ "requests": 7,
+ "agent_rounds": 7,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 106.2,
+ "lines_written": 1440,
+ "final_suite": {
+  "ok": true,
+  "passed": 81,
+  "failed": 0,
+  "tail": "........................................................................ [ 88%]\n.........                                                                [100%]\n81 passed in 0.14s\n"
+ },
+ "per_agent": {
+  "text": {
+   "ok": true,
+   "rounds": 4,
+   "tests_passed": 30,
+   "stop": "tests_pass",
+   "tokens": 8906,
+   "end": 178.74
+  },
+  "index": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 22,
+   "stop": "tests_pass",
+   "tokens": 3674,
+   "end": 179.59
+  },
+  "answer": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 18,
+   "stop": "tests_pass",
+   "tokens": 3448,
+   "end": 180.46
+  },
+  "cli": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 11,
+   "stop": "tests_pass",
+   "tokens": 2913,
+   "end": 181.33
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 182.78
+  }
+ }
+}
+AGENTSDONE

@@ -1,0 +1,90 @@
+# qengine two-node service: site settings. Copy to qengine.conf (same directory) and replace every
+# CHANGE_ME. Read by install.sh, start.sh, stop.sh, status.sh and bench/reproduce.py.
+# Format: KEY=value, one per line (the file is sourced by bash), no spaces in values, comments on
+# their own lines. No secrets here.
+
+# ---- the two machines ---------------------------------------------------------------------------
+# Addresses of the head and of the worker on the direct ConnectX-7 link (not the management network).
+HEAD_IP=CHANGE_ME
+WORKER_IP=CHANGE_ME
+# SSH target of the worker as seen from the head; key-based login must work (ssh -o BatchMode=yes).
+WORKER_SSH=CHANGE_ME
+# Network interface of the direct link and its RoCE devices (ip link; ls /sys/class/infiniband).
+# IB_HCA is a comma-separated list, as NCCL_IB_HCA expects. The names must be the same on both nodes.
+# On DGX Spark the second QSFP port is usually IFNAME=enp1s0f1np1 with IB_HCA=rocep1s0f1,roceP2p1s0f1.
+IFNAME=CHANGE_ME
+IB_HCA=CHANGE_ME
+# RoCE device of the engine's own RDMA exchange (QE_RDMA_DEV). Empty: the first entry of IB_HCA.
+RDMA_DEV=
+
+# ---- files ----------------------------------------------------------------------------------------
+# BF16 checkpoint directory (Hugging Face layout) on the head, and on the worker if the path differs.
+# If MODEL_DIR already holds the checkpoint (a copy you downloaded earlier), it is used as is and
+# nothing is downloaded; otherwise fetch.sh downloads HF_MODEL_REPO into it (about 106 GiB).
+MODEL_DIR=CHANGE_ME
+WORKER_MODEL_DIR=
+HF_MODEL_REPO=Qwen/Qwen4-35B-A3B
+HF_MODEL_REVISION=main
+# 1: fetch.sh copies the checkpoint to the worker (rsync over SSH) when the worker's copy is missing or
+# differs, and verifies it. 0: you provide the worker's copy yourself (only its index is compared).
+SYNC_MODEL=1
+# Losslessness check of the 12-bit weight format on these weights: quick (2 files), full (every
+# weight, several minutes of CPU), off.
+X12_CHECK=quick
+# Install directory created by install.sh (binary, NCCL copy, sources, logs), on the head and on the
+# worker. Empty WORKER_QE_DIR: same path as on the head.
+QE_DIR=CHANGE_ME
+WORKER_QE_DIR=
+# Draft head (safetensors) used to propose tokens. It changes the speed, never the output, but the
+# file must be the same on both nodes (start.sh compares hashes).
+#   auto  QE_DIR/drafts/mtp2.safetensors, downloaded from DRAFT_HF_REPO if missing (the published speeds)
+#   PATH  a file you already have (it is copied to the worker if the worker's copy differs)
+#   empty the checkpoint's own MTP head (slower; identical outputs)
+DRAFT_HEAD=auto
+WORKER_DRAFT_HEAD=
+DRAFT_HF_REPO=dschaerer/qengine-mtp2
+# sha256 the downloaded or given file must have (the published mtp2). Empty: not compared.
+DRAFT_SHA256=71a1065b019f47a0741557b68a26c988e5f1ecb05fac6757275dc457d0c03985
+
+# ---- build ----------------------------------------------------------------------------------------
+NVCC=/usr/local/cuda/bin/nvcc
+# Docker image that holds NCCL (nccl.h and libnccl.so.2); install.sh copies both out of it (the
+# published numbers used the NCCL 2.31 of the vLLM image they are compared with). Empty (default):
+# install.sh takes NCCL from NVIDIA's wheel instead (NCCL_WHEEL below).
+NCCL_IMAGE=
+NCCL_WHEEL=nvidia-nccl-cu13==2.31.2
+# Runtime image of the head (Python front only; the binary and NCCL are mounted from QE_DIR).
+# install.sh builds it from package/Dockerfile.runtime when it does not exist.
+QE_IMAGE=qengine:runtime
+
+# ---- service --------------------------------------------------------------------------------------
+# CPU cores both ranks are pinned to. 5-9,15-19 are the Cortex-X925 cores of the GB10.
+CPUS=5-9,15-19
+# HTTP front (head). Keep 127.0.0.1 unless a key is set.
+API_HOST=127.0.0.1
+API_PORT=8010
+SERVED_NAME=qengine
+# File whose single line is the bearer key (chmod 600). Empty: no authentication.
+API_KEY_FILE=
+# Control connection between the ranks (rank 0 listens on HEAD_IP).
+CTRL_PORT=18600
+HEAD_CONTAINER=qengine
+# Seconds start.sh waits for GET /health (loading the model and the warm-up take about 4-5 minutes).
+LOAD_TIMEOUT=900
+
+# ---- engine settings (the published configuration) -------------------------------------------------
+SLOTS=4
+MAX_CONTEXT=32768
+DRAFTS=4
+BATCH_ROWS=8
+PREFIX_GATE=2
+RDMA=1
+MOE_WHOLE=1
+# Extra engine variables for both ranks, space-separated K=V (see the README for the full list).
+EXTRA_ENV=
+
+# ---- what counts as "the machines are busy" --------------------------------------------------------
+# start.sh and install.sh refuse to run while a process named qengine exists on either node, or a
+# running container matches one of these (extended regular expressions on the name and on the image).
+BUSY_NAME_RE='^(qengine|qe-|qwen4-)'
+BUSY_IMAGE_RE=vllm

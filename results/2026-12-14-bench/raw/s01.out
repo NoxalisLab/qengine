@@ -1,0 +1,16 @@
+11:25:49 p:mcpforge:11:0 1
+11:28:14 p:ragpocket:11:0 1
+11:30:04 p:evalarena:11:0 1
+SB qengine p1 prose_fr n=500 T=0.0 ct=500 ttft=0.119s dec=92.76 tot=5.509s fin=length
+SB qengine p1 prose_en n=500 T=0.0 ct=500 ttft=0.006s dec=88.74 tot=5.64s fin=length
+SB qengine p1 code     n=500 T=0.0 ct=500 ttft=0.123s dec=124.61 tot=4.135s fin=length
+SB qengine p1 prose_fr n=1000 T=0.0 ct=1000 ttft=0.017s dec=91.66 tot=10.927s fin=length
+SB qengine p1 prose_en n=1000 T=0.0 ct=1000 ttft=0.009s dec=88.46 tot=11.313s fin=length
+SB qengine p1 code     n=1000 T=0.0 ct=1000 ttft=0.006s dec=130.76 tot=7.654s fin=length
+SB qengine p1 prose_fr n=500 T=0.6 ct=500 ttft=0.017s dec=85.67 tot=5.854s fin=length
+SB qengine p1 prose_en n=500 T=0.6 ct=500 ttft=0.008s dec=81.35 tot=6.154s fin=length
+SB qengine p1 code     n=500 T=0.6 ct=500 ttft=0.016s dec=117.93 tot=4.256s fin=length
+SB qengine p1 prose_fr n=1000 T=0.6 ct=1000 ttft=0.017s dec=83.2 tot=12.036s fin=length
+SB qengine p1 prose_en n=1000 T=0.6 ct=1000 ttft=0.018s dec=82.88 tot=12.084s fin=length
+SB qengine p1 code     n=1000 T=0.6 ct=1000 ttft=0.017s dec=123.75 tot=8.097s fin=length
+SBDONE

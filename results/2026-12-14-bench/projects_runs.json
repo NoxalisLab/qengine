@@ -1,0 +1,632 @@
+[
+ {
+  "engine": "qengine",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 0,
+  "seed": 11,
+  "success": true,
+  "wall_seconds": 101.8,
+  "parallel_seconds": 100.5,
+  "completion_tokens": 17579,
+  "prompt_tokens": 10438,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 175.0,
+  "lines_written": 1805,
+  "wall_clock_start_epoch": 1797244097.52,
+  "final_tests_passed": 98,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 92.1,
+   "worker": 92.1
+  },
+  "gpu_power_mean_w": {
+   "head": 57.0,
+   "worker": 56.1
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 76.7,
+  "parallel_seconds": 75.4,
+  "completion_tokens": 14456,
+  "prompt_tokens": 4954,
+  "requests": 4,
+  "agent_rounds": 4,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 191.8,
+  "lines_written": 1716,
+  "wall_clock_start_epoch": 1797251405.35,
+  "final_tests_passed": 102,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 92.2,
+   "worker": 92.2
+  },
+  "gpu_power_mean_w": {
+   "head": 59.1,
+   "worker": 57.1
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 76.4,
+  "parallel_seconds": 75.1,
+  "completion_tokens": 14345,
+  "prompt_tokens": 4954,
+  "requests": 4,
+  "agent_rounds": 4,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 191.1,
+  "lines_written": 1729,
+  "wall_clock_start_epoch": 1797254277.59,
+  "final_tests_passed": 95,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 91.0,
+   "worker": 91.0
+  },
+  "gpu_power_mean_w": {
+   "head": 59.7,
+   "worker": 56.8
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 95.5,
+  "parallel_seconds": 94.1,
+  "completion_tokens": 16474,
+  "prompt_tokens": 11129,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 175.0,
+  "lines_written": 1814,
+  "wall_clock_start_epoch": 1797259964.11,
+  "final_tests_passed": 117,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.8,
+   "worker": 89.5
+  },
+  "gpu_power_mean_w": {
+   "head": 56.7,
+   "worker": 54.2
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 0,
+  "seed": 11,
+  "success": true,
+  "wall_seconds": 146.1,
+  "parallel_seconds": 143.7,
+  "completion_tokens": 15122,
+  "prompt_tokens": 15858,
+  "requests": 6,
+  "agent_rounds": 6,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 105.2,
+  "lines_written": 1608,
+  "wall_clock_start_epoch": 1797243797.23,
+  "final_tests_passed": 96,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.1,
+   "worker": 61.0
+  },
+  "gpu_power_mean_w": {
+   "head": 43.1,
+   "worker": 40.1
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 119.9,
+  "parallel_seconds": 97.0,
+  "completion_tokens": 16011,
+  "prompt_tokens": 25542,
+  "requests": 6,
+  "agent_rounds": 5,
+  "integration_rounds": 2,
+  "tokens_per_second_parallel_phase": 155.4,
+  "lines_written": 1619,
+  "wall_clock_start_epoch": 1797247932.77,
+  "final_tests_passed": 90,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.4,
+   "worker": 87.7
+  },
+  "gpu_power_mean_w": {
+   "head": 55.5,
+   "worker": 52.7
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 309.0,
+  "parallel_seconds": 306.7,
+  "completion_tokens": 34939,
+  "prompt_tokens": 97684,
+  "requests": 13,
+  "agent_rounds": 13,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 113.9,
+  "lines_written": 1560,
+  "wall_clock_start_epoch": 1797251490.55,
+  "final_tests_passed": 86,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 91.0,
+   "worker": 91.0
+  },
+  "gpu_power_mean_w": {
+   "head": 54.6,
+   "worker": 53.6
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 119.0,
+  "parallel_seconds": 116.5,
+  "completion_tokens": 16989,
+  "prompt_tokens": 25796,
+  "requests": 7,
+  "agent_rounds": 7,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 145.9,
+  "lines_written": 1740,
+  "wall_clock_start_epoch": 1797254362.48,
+  "final_tests_passed": 110,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.3,
+   "worker": 88.4
+  },
+  "gpu_power_mean_w": {
+   "head": 56.6,
+   "worker": 54.8
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 0,
+  "seed": 11,
+  "success": true,
+  "wall_seconds": 136.4,
+  "parallel_seconds": 135.0,
+  "completion_tokens": 19226,
+  "prompt_tokens": 29565,
+  "requests": 8,
+  "agent_rounds": 8,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 142.4,
+  "lines_written": 1427,
+  "wall_clock_start_epoch": 1797243952.61,
+  "final_tests_passed": 65,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 90.9,
+   "worker": 90.2
+  },
+  "gpu_power_mean_w": {
+   "head": 54.9,
+   "worker": 54.0
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 133.8,
+  "parallel_seconds": 132.4,
+  "completion_tokens": 19058,
+  "prompt_tokens": 25754,
+  "requests": 7,
+  "agent_rounds": 7,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 144.0,
+  "lines_written": 1444,
+  "wall_clock_start_epoch": 1797261792.11,
+  "final_tests_passed": 81,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 90.7,
+   "worker": 89.6
+  },
+  "gpu_power_mean_w": {
+   "head": 55.2,
+   "worker": 52.9
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 101.1,
+  "parallel_seconds": 99.7,
+  "completion_tokens": 15572,
+  "prompt_tokens": 11426,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 156.2,
+  "lines_written": 1358,
+  "wall_clock_start_epoch": 1797261938.45,
+  "final_tests_passed": 83,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 90.2,
+   "worker": 90.0
+  },
+  "gpu_power_mean_w": {
+   "head": 56.3,
+   "worker": 54.3
+  }
+ },
+ {
+  "engine": "qengine",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 338.8,
+  "parallel_seconds": 303.1,
+  "completion_tokens": 38024,
+  "prompt_tokens": 104152,
+  "requests": 14,
+  "agent_rounds": 13,
+  "integration_rounds": 2,
+  "tokens_per_second_parallel_phase": 116.9,
+  "lines_written": 1516,
+  "wall_clock_start_epoch": 1797254490.94,
+  "final_tests_passed": 89,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 91.6,
+   "worker": 91.3
+  },
+  "gpu_power_mean_w": {
+   "head": 55.0,
+   "worker": 52.4
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 121.5,
+  "parallel_seconds": 120.1,
+  "completion_tokens": 15640,
+  "prompt_tokens": 10405,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 130.2,
+  "lines_written": 1470,
+  "wall_clock_start_epoch": 1797248380.03,
+  "final_tests_passed": 81,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.3,
+   "worker": 89.1
+  },
+  "gpu_power_mean_w": {
+   "head": 34.6,
+   "worker": 33.4
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 133.9,
+  "parallel_seconds": 132.5,
+  "completion_tokens": 17515,
+  "prompt_tokens": 10481,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 132.1,
+  "lines_written": 1780,
+  "wall_clock_start_epoch": 1797252387.39,
+  "final_tests_passed": 116,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 89.9,
+   "worker": 89.5
+  },
+  "gpu_power_mean_w": {
+   "head": 34.7,
+   "worker": 33.5
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "evalarena",
+  "project_title": "Eval Arena",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 87.0,
+  "parallel_seconds": 85.6,
+  "completion_tokens": 13663,
+  "prompt_tokens": 4954,
+  "requests": 4,
+  "agent_rounds": 4,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 159.6,
+  "lines_written": 1661,
+  "wall_clock_start_epoch": 1797254989.5,
+  "final_tests_passed": 93,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 90.9,
+   "worker": 89.5
+  },
+  "gpu_power_mean_w": {
+   "head": 33.5,
+   "worker": 32.9
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 160.8,
+  "parallel_seconds": 158.5,
+  "completion_tokens": 18855,
+  "prompt_tokens": 16682,
+  "requests": 6,
+  "agent_rounds": 6,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 119.0,
+  "lines_written": 1877,
+  "wall_clock_start_epoch": 1797248510.01,
+  "final_tests_passed": 123,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 88.3,
+   "worker": 87.6
+  },
+  "gpu_power_mean_w": {
+   "head": 34.6,
+   "worker": 33.5
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 94.7,
+  "parallel_seconds": 92.4,
+  "completion_tokens": 13400,
+  "prompt_tokens": 5973,
+  "requests": 4,
+  "agent_rounds": 4,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 145.0,
+  "lines_written": 1657,
+  "wall_clock_start_epoch": 1797252065.72,
+  "final_tests_passed": 99,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 87.6,
+   "worker": 86.4
+  },
+  "gpu_power_mean_w": {
+   "head": 33.2,
+   "worker": 32.1
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "mcpforge",
+  "project_title": "MCP Forge",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 104.3,
+  "parallel_seconds": 102.1,
+  "completion_tokens": 14500,
+  "prompt_tokens": 11057,
+  "requests": 5,
+  "agent_rounds": 5,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 142.1,
+  "lines_written": 1648,
+  "wall_clock_start_epoch": 1797252529.78,
+  "final_tests_passed": 105,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 88.2,
+   "worker": 86.3
+  },
+  "gpu_power_mean_w": {
+   "head": 34.7,
+   "worker": 32.8
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 1,
+  "seed": 101,
+  "success": true,
+  "wall_seconds": 133.6,
+  "parallel_seconds": 132.2,
+  "completion_tokens": 16838,
+  "prompt_tokens": 14743,
+  "requests": 6,
+  "agent_rounds": 6,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 127.3,
+  "lines_written": 1502,
+  "wall_clock_start_epoch": 1797248680.11,
+  "final_tests_passed": 75,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 88.5,
+   "worker": 89.3
+  },
+  "gpu_power_mean_w": {
+   "head": 35.3,
+   "worker": 33.5
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 2,
+  "seed": 202,
+  "success": true,
+  "wall_seconds": 209.2,
+  "parallel_seconds": 207.8,
+  "completion_tokens": 21920,
+  "prompt_tokens": 43181,
+  "requests": 9,
+  "agent_rounds": 9,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 105.5,
+  "lines_written": 1380,
+  "wall_clock_start_epoch": 1797252169.61,
+  "final_tests_passed": 67,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 87.9,
+   "worker": 88.0
+  },
+  "gpu_power_mean_w": {
+   "head": 35.2,
+   "worker": 33.5
+  }
+ },
+ {
+  "engine": "vllm-opt",
+  "project": "ragpocket",
+  "project_title": "RAG Pocket",
+  "trial": 3,
+  "seed": 303,
+  "success": true,
+  "wall_seconds": 144.1,
+  "parallel_seconds": 142.7,
+  "completion_tokens": 17017,
+  "prompt_tokens": 14918,
+  "requests": 6,
+  "agent_rounds": 6,
+  "integration_rounds": 1,
+  "tokens_per_second_parallel_phase": 119.2,
+  "lines_written": 1380,
+  "wall_clock_start_epoch": 1797252643.31,
+  "final_tests_passed": 70,
+  "final_tests_failed": 0,
+  "final_suite_ok": true,
+  "smoke_ok": true,
+  "gpu_util_mean": {
+   "head": 88.2,
+   "worker": 88.0
+  },
+  "gpu_power_mean_w": {
+   "head": 34.8,
+   "worker": 33.3
+  }
+ }
+]

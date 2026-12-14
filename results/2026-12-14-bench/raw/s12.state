@@ -1,0 +1,6 @@
+DONE r:mcpforge:1 rc=0
+DONE r:ragpocket:1 rc=0
+SKIP r:evalarena:1
+SKIP r:mcpforge:2
+SKIP r:ragpocket:2
+SESSDONE

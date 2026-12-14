@@ -1,0 +1,91 @@
+[    3.0s] scenarios  start 
+[    3.0s] model      start 
+[    3.0s] scoring    start 
+[    3.0s] report     start 
+[   49.4s] model      reply {'tokens': 2180, 'prompt_tokens': 1214, 'seconds': 46.37, 'ttft': 1.97, 'tok_s': 49.1}
+[   50.4s] model      tests_pass {'round': 1, 'passed': 19, 'files': ['evalarena/model.py', 'tests/test_model.py']}
+[   50.4s] model      end {'ok': True, 'rounds': 1}
+[   70.7s] scoring    reply {'tokens': 3880, 'prompt_tokens': 1232, 'seconds': 67.7, 'ttft': 2.87, 'tok_s': 59.8}
+[   70.7s] scoring    wait {'dep': 'scenarios'}
+[   75.4s] scenarios  reply {'tokens': 4272, 'prompt_tokens': 1219, 'seconds': 72.41, 'ttft': 1.04, 'tok_s': 59.9}
+[   76.4s] scenarios  tests_pass {'round': 1, 'passed': 34, 'files': ['evalarena/scenarios.py', 'tests/test_scenarios.py']}
+[   76.4s] scenarios  end {'ok': True, 'rounds': 1}
+[   76.5s] report     reply {'tokens': 4013, 'prompt_tokens': 1289, 'seconds': 73.47, 'ttft': 3.8, 'tok_s': 57.6}
+[   76.5s] report     wait {'dep': 'scoring'}
+[   77.2s] scoring    tests_pass {'round': 1, 'passed': 24, 'files': ['evalarena/scoring.py', 'tests/test_scoring.py']}
+[   77.2s] scoring    end {'ok': True, 'rounds': 1}
+[   78.1s] report     tests_pass {'round': 1, 'passed': 18, 'files': ['evalarena/report.py', 'evalarena/cli.py', 'README.md', 'tests/test_report.py']}
+[   78.1s] report     end {'ok': True, 'rounds': 1}
+[   78.1s] integrate  start 
+[   79.4s] integrate  all_pass {'round': 1, 'passed': 95}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "evalarena",
+ "project_title": "Eval Arena",
+ "seed": 202,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797254277.59,
+ "start": 3.0,
+ "parallel_end": 78.08,
+ "end": 79.41,
+ "wall_seconds": 76.4,
+ "parallel_seconds": 75.1,
+ "completion_tokens": 14345,
+ "prompt_tokens": 4954,
+ "requests": 4,
+ "agent_rounds": 4,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 191.1,
+ "lines_written": 1729,
+ "final_suite": {
+  "ok": true,
+  "passed": 95,
+  "failed": 0,
+  "tail": "........................................................................ [ 75%]\n.......................                                                  [100%]\n95 passed in 0.12s\n"
+ },
+ "per_agent": {
+  "scenarios": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 34,
+   "stop": "tests_pass",
+   "tokens": 4272,
+   "end": 76.42
+  },
+  "model": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 19,
+   "stop": "tests_pass",
+   "tokens": 2180,
+   "end": 50.37
+  },
+  "scoring": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 24,
+   "stop": "tests_pass",
+   "tokens": 3880,
+   "end": 77.25
+  },
+  "report": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 18,
+   "stop": "tests_pass",
+   "tokens": 4013,
+   "end": 78.08
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 79.41
+  }
+ }
+}
+AGENTSDONE

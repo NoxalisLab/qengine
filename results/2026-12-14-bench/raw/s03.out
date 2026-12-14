@@ -1,0 +1,23 @@
+SB vllm-bf16 p1 prose_fr n=500 T=0.0 ct=500 ttft=0.124s dec=60.74 tot=8.355s fin=length
+SB vllm-bf16 p1 prose_en n=500 T=0.0 ct=500 ttft=0.113s dec=62.4 tot=8.126s fin=length
+SB vllm-bf16 p1 code     n=500 T=0.0 ct=500 ttft=0.112s dec=79.61 tot=6.393s fin=length
+SB vllm-bf16 p1 prose_fr n=1000 T=0.0 ct=1000 ttft=0.122s dec=61.64 tot=16.344s fin=length
+SB vllm-bf16 p1 prose_en n=1000 T=0.0 ct=1000 ttft=0.094s dec=62.26 tot=16.156s fin=length
+SB vllm-bf16 p1 code     n=1000 T=0.0 ct=1000 ttft=0.131s dec=81.88 tot=12.343s fin=length
+SB vllm-bf16 p1 prose_fr n=500 T=0.6 ct=500 ttft=0.097s dec=57.03 tot=8.864s fin=length
+SB vllm-bf16 p1 prose_en n=500 T=0.6 ct=500 ttft=0.122s dec=62.23 tot=8.157s fin=length
+SB vllm-bf16 p1 code     n=500 T=0.6 ct=500 ttft=0.13s dec=75.84 tot=6.723s fin=length
+SB vllm-bf16 p1 prose_fr n=1000 T=0.6 ct=1000 ttft=0.111s dec=56.63 tot=17.768s fin=length
+SB vllm-bf16 p1 prose_en n=1000 T=0.6 ct=1000 ttft=0.094s dec=60.15 tot=16.719s fin=length
+SB vllm-bf16 p1 code     n=1000 T=0.6 ct=1000 ttft=0.102s dec=78.14 tot=12.899s fin=length
+SBDONE
+CB vllm-bf16 T=0.0 conc=1: wall 93.8s tok 6400 aggregate 68.2 tok/s, per request 70.1 tok/s, ttft mean 0.108s max 0.273s
+CB vllm-bf16 T=0.0 conc=2: wall 63.8s tok 6383 aggregate 100.0 tok/s, per request 51.82 tok/s, ttft mean 0.16s max 0.28s
+CB vllm-bf16 T=0.0 conc=4: wall 44.2s tok 6382 aggregate 144.3 tok/s, per request 37.98 tok/s, ttft mean 0.204s max 0.286s
+CB vllm-bf16 T=0.0 conc=8: wall 44.0s tok 6400 aggregate 145.6 tok/s, per request 37.75 tok/s, ttft mean 8.622s max 12.375s
+CBDONE
+CB vllm-bf16 T=0.6 conc=1: wall 95.6s tok 6394 aggregate 66.9 tok/s, per request 68.84 tok/s, ttft mean 0.101s max 0.122s
+CB vllm-bf16 T=0.6 conc=2: wall 64.7s tok 6400 aggregate 98.9 tok/s, per request 51.88 tok/s, ttft mean 0.155s max 0.174s
+CB vllm-bf16 T=0.6 conc=4: wall 45.1s tok 6400 aggregate 141.9 tok/s, per request 37.24 tok/s, ttft mean 0.189s max 0.232s
+CB vllm-bf16 T=0.6 conc=8: wall 44.6s tok 6397 aggregate 143.3 tok/s, per request 37.35 tok/s, ttft mean 8.692s max 12.7s
+CBDONE

@@ -1,0 +1,188 @@
+[
+ {
+  "project": "evalarena",
+  "engine": "qengine",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 76.7,
+   "min": 76.4,
+   "max": 95.5,
+   "n": 3
+  },
+  "tokens": {
+   "median": 14456,
+   "min": 14345,
+   "max": 16474,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 5.33,
+   "min": 5.31,
+   "max": 5.8,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 191.1,
+   "min": 175.0,
+   "max": 191.8,
+   "n": 3
+  },
+  "tests_passed_sum": 314
+ },
+ {
+  "project": "evalarena",
+  "engine": "vllm-opt",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 121.5,
+   "min": 87.0,
+   "max": 133.9,
+   "n": 3
+  },
+  "tokens": {
+   "median": 15640,
+   "min": 13663,
+   "max": 17515,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 7.64,
+   "min": 6.37,
+   "max": 7.77,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 132.1,
+   "min": 130.2,
+   "max": 159.6,
+   "n": 3
+  },
+  "tests_passed_sum": 290
+ },
+ {
+  "project": "mcpforge",
+  "engine": "qengine",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 119.9,
+   "min": 119.0,
+   "max": 309.0,
+   "n": 3
+  },
+  "tokens": {
+   "median": 16989,
+   "min": 16011,
+   "max": 34939,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 7.49,
+   "min": 7.0,
+   "max": 8.84,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 145.9,
+   "min": 113.9,
+   "max": 155.4,
+   "n": 3
+  },
+  "tests_passed_sum": 286
+ },
+ {
+  "project": "mcpforge",
+  "engine": "vllm-opt",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 104.3,
+   "min": 94.7,
+   "max": 160.8,
+   "n": 3
+  },
+  "tokens": {
+   "median": 14500,
+   "min": 13400,
+   "max": 18855,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 7.19,
+   "min": 7.07,
+   "max": 8.53,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 142.1,
+   "min": 119.0,
+   "max": 145.0,
+   "n": 3
+  },
+  "tests_passed_sum": 327
+ },
+ {
+  "project": "ragpocket",
+  "engine": "qengine",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 133.8,
+   "min": 101.1,
+   "max": 338.8,
+   "n": 3
+  },
+  "tokens": {
+   "median": 19058,
+   "min": 15572,
+   "max": 38024,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 7.02,
+   "min": 6.49,
+   "max": 8.91,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 144.0,
+   "min": 116.9,
+   "max": 156.2,
+   "n": 3
+  },
+  "tests_passed_sum": 253
+ },
+ {
+  "project": "ragpocket",
+  "engine": "vllm-opt",
+  "success": 3,
+  "trials": 3,
+  "wall_s": {
+   "median": 144.1,
+   "min": 133.6,
+   "max": 209.2,
+   "n": 3
+  },
+  "tokens": {
+   "median": 17017,
+   "min": 16838,
+   "max": 21920,
+   "n": 3
+  },
+  "s_per_1000_tokens": {
+   "median": 8.47,
+   "min": 7.93,
+   "max": 9.54,
+   "n": 3
+  },
+  "tok_s_parallel": {
+   "median": 119.2,
+   "min": 105.5,
+   "max": 127.3,
+   "n": 3
+  },
+  "tests_passed_sum": 212
+ }
+]

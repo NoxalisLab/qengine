@@ -1,0 +1,12 @@
+15:54:25 p:evalarena:303:3 1
+15:57:38 r:evalarena:2 1
+CB qengine T=0.0 conc=1: wall 62.4s tok 6400 aggregate 102.5 tok/s, per request 107.98 tok/s, ttft mean 0.099s max 0.114s
+CB qengine T=0.0 conc=2: wall 45.7s tok 6400 aggregate 140.1 tok/s, per request 75.39 tok/s, ttft mean 0.155s max 0.198s
+CB qengine T=0.0 conc=4: wall 36.3s tok 6400 aggregate 176.3 tok/s, per request 48.73 tok/s, ttft mean 0.194s max 0.393s
+CB qengine T=0.0 conc=8: wall 35.8s tok 6400 aggregate 178.6 tok/s, per request 48.5 tok/s, ttft mean 7.059s max 11.322s
+CBDONE
+CB qengine T=0.6 conc=1: wall 67.6s tok 6369 aggregate 94.2 tok/s, per request 98.7 tok/s, ttft mean 0.099s max 0.117s
+CB qengine T=0.6 conc=2: wall 47.1s tok 6369 aggregate 135.2 tok/s, per request 71.44 tok/s, ttft mean 0.146s max 0.198s
+CB qengine T=0.6 conc=4: wall 37.1s tok 6369 aggregate 171.6 tok/s, per request 46.87 tok/s, ttft mean 0.184s max 0.398s
+CB qengine T=0.6 conc=8: wall 37.1s tok 6369 aggregate 171.5 tok/s, per request 46.68 tok/s, ttft mean 7.242s max 11.118s
+CBDONE

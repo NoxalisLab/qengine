@@ -1,0 +1,63 @@
+{
+ "about": "Figures published for qengine on 13 December 2026, with where each comes from and what is wrong with it. Token rates in tokens per second. reproduce.py prints its own measurements next to the row set named by --published (default: the first).",
+ "hardware": "2 NVIDIA DGX Spark (GB10), direct ConnectX-7 link, RoCE; Qwen4-35B-A3B, BF16 weights",
+ "settings": "QE_SLOTS=4 QE_MAX_CONTEXT=32768 QE_DRAFTS=4 QE_BATCH_ROWS=8, confidence gate 2, retrained draft head; 500 generated tokens per request, thinking disabled, two runs per single-stream cell",
+ "sets": {
+  "09d3f9b": {
+   "source": "commit message of 09d3f9b (measured 2026-12-13, gate, RDMA exchange and whole-expert placement on)",
+   "prose_1_T0": "80.3-80.9",
+   "code_1_T0": "117.5-117.6",
+   "four_streams_T0": 216.4,
+   "prose_1_T06": "74.9-78.2",
+   "code_1_T06": "103.1-114.3",
+   "four_streams_T06": 180.6,
+   "outputs": "24 greedy and 24 seeded (temperature 0.6) outputs identical to the build without the default flags",
+   "fidelity_vs_fp32": {
+    "positions": 1698,
+    "top1_agree_pct": 96.11,
+    "decisive": 4,
+    "mean_abs_dlp": 0.0692,
+    "worst_abs_dlp": 4.52,
+    "ppl": 2.859,
+    "ppl_fp32": 2.864,
+    "note": "measured on the 56d2b9a build in `score` mode (steps of 8 positions through the decode kernels); the score output of the 09d3f9b build was re-checked byte-identical to it (stated by the development session, the comparison log is not in the repository)"
+   },
+   "four_streams_T0_void": true
+  },
+  "56d2b9a": {
+   "source": "results/2026-12-13-fidelity-fp32.json (measured 2026-12-13, same day as the vLLM columns of that file)",
+   "prose_1_T0": "77.6-78.0",
+   "code_1_T0": "114.8-115.0",
+   "four_streams_T0": 212.3,
+   "prose_1_T06": "73.8-77.5",
+   "code_1_T06": "103.0-107.1",
+   "four_streams_T06": 177.0,
+   "four_agent_build_wall_s": [
+    118.5,
+    136.6,
+    156.3,
+    222.2,
+    678.3
+   ],
+   "four_agent_build_success": "5 of 5",
+   "per_stream_code_tok_s_4_active": "45-52",
+   "fidelity_vs_fp32": {
+    "positions": 1698,
+    "top1_agree_pct": 96.11,
+    "decisive": 4,
+    "mean_abs_dlp": 0.0692,
+    "worst_abs_dlp": 4.52,
+    "ppl": 2.859,
+    "ppl_fp32": 2.864
+   },
+   "four_streams_T0_void": true,
+   "four_agent_build_note": "vLLM tuned, same task: 132.0, 134.9, 141.8, 142.7, 287.9 s (median 142 s against 156 s): qengine was not faster end to end"
+  }
+ },
+ "method_limits": [
+  "one prose prompt and one code prompt, two runs each: no spread across prompts",
+  "four_streams_*: the four streams send the same prompt. At temperature 0 they are identical sequences sharing their expert reads: four_streams_T0 is void as a figure for four independent streams. At temperature 0.6 the streams draw different seeds.",
+  "retrained draft head (mtp2); the vLLM columns of results/2026-12-13-fidelity-fp32.json used the checkpoint's own head, so part of the difference is the head, not the engine",
+  "thinking disabled, prompts of a few dozen tokens, 500 generated tokens"
+ ]
+}

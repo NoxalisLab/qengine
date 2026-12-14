@@ -1,0 +1,92 @@
+[    3.0s] protocol   start 
+[    3.0s] tools      start 
+[    3.0s] server     start 
+[    3.0s] client     start 
+[   60.6s] protocol   reply {'tokens': 2520, 'prompt_tokens': 1466, 'seconds': 57.63, 'ttft': 2.6, 'tok_s': 45.8}
+[   62.3s] protocol   tests_pass {'round': 1, 'passed': 25, 'files': ['mcpforge/protocol.py', 'tests/test_protocol.py']}
+[   62.3s] protocol   end {'ok': True, 'rounds': 1}
+[   70.3s] server     reply {'tokens': 3006, 'prompt_tokens': 1493, 'seconds': 67.26, 'ttft': 1.51, 'tok_s': 45.7}
+[   70.3s] server     wait {'dep': 'tools'}
+[   74.6s] client     reply {'tokens': 3188, 'prompt_tokens': 1543, 'seconds': 71.63, 'ttft': 2.4, 'tok_s': 46.0}
+[   74.6s] client     wait {'dep': 'tools'}
+[   92.0s] tools      reply {'tokens': 4686, 'prompt_tokens': 1471, 'seconds': 89.0, 'ttft': 0.53, 'tok_s': 53.0}
+[   93.0s] tools      tests_pass {'round': 1, 'passed': 44, 'files': ['mcpforge/tools.py', 'tests/test_tools.py']}
+[   93.0s] tools      end {'ok': True, 'rounds': 1}[   93.0s] client     wait {'dep': 'server'}
+
+[   93.8s] server     tests_pass {'round': 1, 'passed': 17, 'files': ['mcpforge/server.py', 'tests/test_server.py']}
+[   93.8s] server     end {'ok': True, 'rounds': 1}
+[   95.4s] client     tests_pass {'round': 1, 'passed': 13, 'files': ['mcpforge/client.py', 'README.md', 'tests/test_client.py']}
+[   95.4s] client     end {'ok': True, 'rounds': 1}
+[   95.4s] integrate  start 
+[   97.7s] integrate  all_pass {'round': 1, 'passed': 99}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 202,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797252065.72,
+ "start": 3.0,
+ "parallel_end": 95.4,
+ "end": 97.66,
+ "wall_seconds": 94.7,
+ "parallel_seconds": 92.4,
+ "completion_tokens": 13400,
+ "prompt_tokens": 5973,
+ "requests": 4,
+ "agent_rounds": 4,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 145.0,
+ "lines_written": 1657,
+ "final_suite": {
+  "ok": true,
+  "passed": 99,
+  "failed": 0,
+  "tail": "........................................................................ [ 72%]\n...........................                                              [100%]\n99 passed in 0.81s\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 25,
+   "stop": "tests_pass",
+   "tokens": 2520,
+   "end": 62.27
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 44,
+   "stop": "tests_pass",
+   "tokens": 4686,
+   "end": 92.98
+  },
+  "server": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 17,
+   "stop": "tests_pass",
+   "tokens": 3006,
+   "end": 93.84
+  },
+  "client": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 13,
+   "stop": "tests_pass",
+   "tokens": 3188,
+   "end": 95.4
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 97.66
+  }
+ }
+}
+AGENTSDONE

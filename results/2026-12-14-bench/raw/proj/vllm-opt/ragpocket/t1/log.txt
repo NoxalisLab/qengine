@@ -1,0 +1,98 @@
+[    3.0s] text       start [    3.0s] index      start 
+[    3.0s] answer     start 
+
+[    3.0s] cli        start 
+[   66.1s] cli        reply {'tokens': 2672, 'prompt_tokens': 1330, 'seconds': 63.06, 'ttft': 1.15, 'tok_s': 43.2}
+[   66.1s] cli        wait {'dep': 'text'}
+[   77.0s] answer     reply {'tokens': 3201, 'prompt_tokens': 1274, 'seconds': 73.98, 'ttft': 0.58, 'tok_s': 43.6}
+[   77.0s] answer     wait {'dep': 'text'}
+[   79.7s] text       reply {'tokens': 3418, 'prompt_tokens': 1256, 'seconds': 76.69, 'ttft': 0.58, 'tok_s': 44.9}
+[   80.7s] text       tests_pass {'round': 1, 'passed': 33, 'files': ['ragpocket/text.py', 'tests/test_text.py']}
+[   80.7s] text       end {'ok': True, 'rounds': 1}
+[   80.7s] cli        wait {'dep': 'index'}[   80.7s] answer     wait {'dep': 'index'}
+
+[   82.1s] index      reply {'tokens': 3656, 'prompt_tokens': 1284, 'seconds': 79.06, 'ttft': 1.15, 'tok_s': 46.9}
+[   82.9s] index      tests_fail {'round': 1, 'tail': 'sts/test_index.py:52: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_index.py::test_ranking - AssertionError:
+[  113.5s] index      reply {'tokens': 2440, 'prompt_tokens': 5251, 'seconds': 30.57, 'ttft': 0.29, 'tok_s': 80.6}
+[  114.3s] index      tests_pass {'round': 2, 'passed': 15, 'files': ['tests/test_index.py']}
+[  114.3s] index      end {'ok': True, 'rounds': 2}
+[  114.3s] cli        wait {'dep': 'answer'}
+[  115.2s] answer     tests_pass {'round': 1, 'passed': 17, 'files': ['ragpocket/answer.py', 'tests/test_answer.py']}
+[  115.2s] answer     end {'ok': True, 'rounds': 1}
+[  116.0s] cli        tests_fail {'round': 1, 'tail': '-----------------\nindexed 4 chunks from 3 files\n=========================== short test summary info ============================\nFAILED tests/test_cli.py::test_search_command 
+[  134.4s] cli        reply {'tokens': 1451, 'prompt_tokens': 4348, 'seconds': 18.36, 'ttft': 0.47, 'tok_s': 81.1}
+[  135.2s] cli        tests_pass {'round': 2, 'passed': 10, 'files': ['tests/test_cli.py']}
+[  135.2s] cli        end {'ok': True, 'rounds': 2}
+[  135.2s] integrate  start 
+[  136.6s] integrate  all_pass {'round': 1, 'passed': 75}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "ragpocket",
+ "project_title": "RAG Pocket",
+ "seed": 101,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797248680.11,
+ "start": 3.0,
+ "parallel_end": 135.22,
+ "end": 136.63,
+ "wall_seconds": 133.6,
+ "parallel_seconds": 132.2,
+ "completion_tokens": 16838,
+ "prompt_tokens": 14743,
+ "requests": 6,
+ "agent_rounds": 6,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 127.3,
+ "lines_written": 1502,
+ "final_suite": {
+  "ok": true,
+  "passed": 75,
+  "failed": 0,
+  "tail": "........................................................................ [ 96%]\n...                                                                      [100%]\n75 passed in 0.14s\n"
+ },
+ "per_agent": {
+  "text": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 33,
+   "stop": "tests_pass",
+   "tokens": 3418,
+   "end": 80.73
+  },
+  "index": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 15,
+   "stop": "tests_pass",
+   "tokens": 6096,
+   "end": 114.33
+  },
+  "answer": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 17,
+   "stop": "tests_pass",
+   "tokens": 3201,
+   "end": 115.17
+  },
+  "cli": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 10,
+   "stop": "tests_pass",
+   "tokens": 4123,
+   "end": 135.22
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 136.63
+  }
+ }
+}
+AGENTSDONE

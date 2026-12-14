@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>qengine - four agents, one project</title>
+<style>
+.viz-root{color-scheme:light;--surface-0:#f6f6f4;--surface-1:#ffffff;--border:#e3e3e0;--grid:#ececea;--text-primary:#191919;--text-secondary:#666666;
+--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--good:#008a17;--bad:#c92a2a}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;--surface-0:#111111;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#0aac23;--bad:#eb6263}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-0:#111111;--surface-1:#191919;--border:#2e2e2e;--grid:#262626;--text-primary:#efefef;--text-secondary:#9c9c9c;
+--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--good:#0aac23;--bad:#eb6263}
+*{box-sizing:border-box}
+body{margin:0}
+.viz-root{background:var(--surface-0);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;padding:24px}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:22px;margin:0 0 4px;font-weight:650}
+.sub{color:var(--text-secondary);margin:0 0 18px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+select,button{font:inherit;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:7px 12px;cursor:pointer}
+button.primary{background:var(--text-primary);color:var(--surface-1);border-color:var(--text-primary)}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--s1)}
+.grid{display:grid;gap:12px}
+.tiles{grid-template-columns:repeat(6,1fr)}
+.card{background:var(--surface-1);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.tile .k{color:var(--text-secondary);font-size:12px}
+.tile .v{font-size:26px;font-weight:650;font-variant-numeric:tabular-nums;line-height:1.2}
+.tile .u{color:var(--text-secondary);font-size:12px}
+.timer .v{font-size:40px}
+.two{grid-template-columns:2fr 1fr;margin-top:12px}
+.card h2{font-size:13px;font-weight:600;margin:0 0 8px}
+.card h2 span{color:var(--text-secondary);font-weight:400}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--text-secondary);font-size:11px}
+svg .lbl{fill:var(--text-primary)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.gauge{margin:10px 0 14px}
+.gauge .row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)}
+.gauge .row b{color:var(--text-primary);font-size:20px;font-variant-numeric:tabular-nums}
+.track{height:10px;border-radius:5px;background:var(--grid);overflow:hidden;margin-top:4px}
+.fill{height:100%;border-radius:5px;width:0}
+.agents{margin-top:12px}
+.agent{display:grid;grid-template-columns:120px 1fr 190px;gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--grid)}
+.agent:first-of-type{border-top:0}
+.agent .name{font-weight:600}
+.agent .name small{display:block;color:var(--text-secondary);font-weight:400}
+.agent .st{font-size:12px;color:var(--text-secondary);text-align:right;font-variant-numeric:tabular-nums}
+.agent .st b{color:var(--text-primary)}
+.lane{position:relative;height:18px;background:var(--grid);border-radius:5px}
+.lane div{position:absolute;top:0;height:100%;border-radius:4px}
+.lane .cur{width:2px;background:var(--text-primary);border-radius:0;top:-3px;height:24px}
+.tip{position:fixed;pointer-events:none;background:var(--surface-1);border:1px solid var(--border);border-radius:8px;padding:8px 10px;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.15);display:none;z-index:5;min-width:150px}
+.tip div{display:flex;justify-content:space-between;gap:14px}
+.tip i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{text-align:right;padding:6px 8px;border-top:1px solid var(--grid);font-variant-numeric:tabular-nums}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--text-secondary);font-weight:500;border-top:0}
+.note{color:var(--text-secondary);font-size:12px;margin-top:10px}
+pre{background:var(--surface-0);border-radius:8px;padding:10px;font-size:12px;overflow:auto;margin:8px 0 0}
+@media (max-width:900px){.tiles{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}.agent{grid-template-columns:90px 1fr}.agent .st{grid-column:1/-1;text-align:left}}
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+<h1>Four agents build one project, end to end</h1>
+<p class="sub" id="sub"></p>
+<div class="bar">
+  <select id="runsel" aria-label="Run"></select>
+  <button class="primary" id="play">Play</button>
+  <input type="range" id="scrub" min="0" max="100" step="0.5" value="100" aria-label="Time">
+  <button id="tbl">Table view</button>
+</div>
+<div class="grid tiles">
+  <div class="card tile timer"><div class="k">Elapsed</div><div class="v" id="t-timer">0.0</div><div class="u">seconds</div></div>
+  <div class="card tile"><div class="k">Agents at work</div><div class="v" id="t-active">0</div><div class="u">of 4 in parallel</div></div>
+  <div class="card tile"><div class="k">Output rate</div><div class="v" id="t-rate">0</div><div class="u">tokens/s, all agents</div></div>
+  <div class="card tile"><div class="k">Tokens written</div><div class="v" id="t-tok">0</div><div class="u" id="t-tok-u"></div></div>
+  <div class="card tile"><div class="k">Tests passing</div><div class="v" id="t-tests">0</div><div class="u" id="t-tests-u"></div></div>
+  <div class="card tile"><div class="k">Result</div><div class="v" id="t-res">-</div><div class="u" id="t-res-u"></div></div>
+</div>
+<div class="grid two">
+  <div class="card"><h2>Output rate by agent <span>tokens per second, stacked</span></h2><svg id="c-rate" viewBox="0 0 760 240"></svg><div class="legend" id="lg-rate"></div></div>
+  <div class="card"><h2>GPU load <span>both machines</span></h2>
+    <div class="gauge"><div class="row"><span>Spark 1 (head)</span><span><b id="g-h">0</b> %</span></div><div class="track"><div class="fill" id="f-h" style="background:var(--s1)"></div></div><div class="row"><span id="p-h"></span></div></div>
+    <div class="gauge"><div class="row"><span>Spark 2 (worker)</span><span><b id="g-w">0</b> %</span></div><div class="track"><div class="fill" id="f-w" style="background:var(--s2)"></div></div><div class="row"><span id="p-w"></span></div></div>
+    <svg id="c-gpu" viewBox="0 0 360 130"></svg>
+  </div>
+</div>
+<div class="card agents"><h2>Agents <span>writing, waiting for a colleague's module, tests passed</span></h2><div id="agents"></div>
+  <div class="legend"><span><i style="background:var(--text-secondary);opacity:.9"></i>writing (agent colour)</span><span><i style="background:var(--text-secondary);opacity:.35"></i>waiting for a dependency or running tests</span><span><i style="background:var(--good)"></i>tests pass</span></div></div>
+<div class="card agents" id="cmp" style="display:none"><h2>Same task, same machines <span>temperature 0.6, thinking off</span></h2><table id="cmpt"></table><div class="note" id="cmpn"></div></div>
+<div class="card agents"><h2>What was built</h2><div id="built"></div><pre id="smoke"></pre></div>
+<div class="card agents" id="tablecard" style="display:none"><h2>Data <span>one row per 5 seconds</span></h2><table id="datat"></table></div>
+<p class="note" id="foot"></p>
+</div><div class="tip" id="tip"></div></div>
+<script>
+const RUNS = /*DATA*/;
+const META = /*META*/;
+const AG = ["storage","api","cli","web","integrate"];
+const COL = {storage:"var(--s1)",api:"var(--s2)",cli:"var(--s3)",web:"var(--s4)",integrate:"var(--s5)"};
+const ROLE = {storage:"SQLite storage",api:"HTTP API",cli:"command line",web:"web page + README",integrate:"full suite + live test"};
+const $ = id => document.getElementById(id);
+const fmt = n => Math.round(n).toLocaleString("en-US");
+let cur, T = 0, playing = null;
+
+function prep(run){
+  const S = run.summary, end = Math.ceil(S.end + 2), n = end + 1;
+  const rate = {}; AG.forEach(a => rate[a] = new Array(n).fill(0));
+  const segs = {}; AG.forEach(a => segs[a] = []);
+  const marks = {}; AG.forEach(a => marks[a] = []);
+  let tests = [];
+  for (const e of run.events){
+    if (e.kind === "reply"){
+      const t1 = e.t, t0 = Math.max(0, e.t - e.seconds + e.ttft), d = Math.max(0.2, t1 - t0);
+      segs[e.agent].push([e.t - e.seconds, t1]);
+      for (let s = Math.floor(t0); s <= Math.floor(t1) && s < n; s++){
+        const ov = Math.max(0, Math.min(t1, s + 1) - Math.max(t0, s));
+        rate[e.agent][s] += e.tokens * ov / d;
+      }
+    }
+    if (e.kind === "tests_pass") { marks[e.agent].push(e.t); tests.push([e.t, e.agent, e.passed]); }
+    if (e.kind === "all_pass") { marks[e.agent].push(e.t); tests.push([e.t, "all", e.passed]); }
+  }
+  const cum = new Array(n).fill(0); let c = 0;
+  for (let s = 0; s < n; s++){ AG.forEach(a => c += rate[a][s]); cum[s] = c; }
+  const starts = {}, ends = {};
+  for (const e of run.events){ if (e.kind === "start") starts[e.agent] = e.t; }
+  AG.forEach(a => ends[a] = (S.per_agent[a] || {}).end);
+  let peak = 0; for (let s = 0; s + 10 <= n; s++){ let r = 0; for (let k = s; k < s + 10; k++) AG.forEach(a => r += rate[a][k]); peak = Math.max(peak, r / 10); }
+  const busy = run.samples.filter(p => p.head && p.worker && p.head[0] > 50);
+  const mean = k => busy.length ? busy.reduce((x, p) => x + p[k][0], 0) / busy.length : 0;
+  return {run, S, end, n, rate, segs, marks, tests, cum, starts, ends, peak, gmean: {head: mean("head"), worker: mean("worker")}};
+}
+function sampleAt(t){ const s = cur.run.samples; let b = s[0]; for (const x of s){ if (x.t <= t) b = x; else break; } return b; }
+function rateAt(t){ const i = Math.min(cur.n - 1, Math.max(0, Math.floor(t))); let r = 0; AG.forEach(a => r += cur.rate[a][i]); return r; }
+
+function drawRate(){
+  const W = 760, H = 240, L = 40, R = 12, Tp = 10, B = 26, svg = $("c-rate");
+  let max = 0; for (let s = 0; s < cur.n; s++){ let r = 0; AG.forEach(a => r += cur.rate[a][s]); max = Math.max(max, r); }
+  max = Math.ceil(max / 50) * 50 || 50;
+  const x = t => L + (W - L - R) * t / cur.end, y = v => H - B - (H - Tp - B) * v / max;
+  let h = "";
+  for (let v = 0; v <= max; v += max / 4){ h += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`; }
+  for (let t = 0; t <= cur.end; t += cur.end > 240 ? 60 : 30){ h += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t} s</text>`; }
+  const base = new Array(cur.n).fill(0);
+  for (const a of AG){
+    let up = "", dn = "";
+    for (let s = 0; s < cur.n; s++){ const v0 = base[s], v1 = v0 + cur.rate[a][s]; up += `${x(s)},${y(v1)} ${x(s + 1)},${y(v1)} `; dn = `${x(s + 1)},${y(v0)} ${x(s)},${y(v0)} ` + dn; base[s] = v1; }
+    h += `<polygon points="${up}${dn}" fill="${COL[a]}" stroke="var(--surface-1)" stroke-width="1"/>`;
+  }
+  h += `<line id="cx-rate" x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="var(--text-primary)" stroke-width="1"/>`;
+  h += `<rect id="hit-rate" x="${L}" y="${Tp}" width="${W - L - R}" height="${H - Tp - B}" fill="transparent"/>`;
+  svg.innerHTML = h; svg._x = x; svg._L = L; svg._W = W - L - R;
+  $("lg-rate").innerHTML = AG.map(a => `<span><i style="background:${COL[a]}"></i>${a} - ${ROLE[a]}</span>`).join("");
+  hover(svg, $("hit-rate"), t => { const i = Math.min(cur.n - 1, Math.floor(t)); let tot = 0; AG.forEach(a => tot += cur.rate[a][i]);
+    return `<div><b>${i} s</b><span>${fmt(tot)} tok/s</span></div>` + AG.filter(a => cur.rate[a][i] > 0).map(a => `<div><span><i style="background:${COL[a]}"></i>${a}</span><span>${fmt(cur.rate[a][i])}</span></div>`).join(""); });
+}
+function drawGpu(){
+  const W = 360, H = 130, L = 30, R = 62, Tp = 8, B = 20, svg = $("c-gpu"), s = cur.run.samples;
+  const x = t => L + (W - L - R) * t / cur.end, y = v => H - B - (H - Tp - B) * v / 100;
+  let h = "";
+  for (const v of [0, 50, 100]) h += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${L - 5}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  for (const [k, c, name] of [["head", "var(--s1)", "Spark 1"], ["worker", "var(--s2)", "Spark 2"]]){
+    const pts = s.filter(p => p[k]).map(p => `${x(p.t)},${y(p[k][0])}`).join(" ");
+    h += `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`;
+  }
+  h += `<rect x="${W - R + 6}" y="${y(100) - 4}" width="8" height="8" rx="2" fill="var(--s1)"/><text class="lbl" x="${W - R + 18}" y="${y(100) + 4}">Spark 1</text>`;
+  h += `<rect x="${W - R + 6}" y="${y(100) + 10}" width="8" height="8" rx="2" fill="var(--s2)"/><text class="lbl" x="${W - R + 18}" y="${y(100) + 18}">Spark 2</text>`;
+  h += `<text x="${L}" y="${H - 5}">0 s</text><text x="${W - R}" y="${H - 5}" text-anchor="end">${cur.end} s</text>`;
+  h += `<line id="cx-gpu" x1="0" x2="0" y1="${Tp}" y2="${H - B}" stroke="var(--text-primary)" stroke-width="1"/><rect id="hit-gpu" x="${L}" y="${Tp}" width="${W - L - R}" height="${H - Tp - B}" fill="transparent"/>`;
+  svg.innerHTML = h; svg._x = x; svg._L = L; svg._W = W - L - R;
+  hover(svg, $("hit-gpu"), t => { const p = sampleAt(t); return `<div><b>${Math.floor(t)} s</b><span>load</span></div><div><span><i style="background:var(--s1)"></i>Spark 1</span><span>${p.head ? p.head[0] : "-"} %</span></div><div><span><i style="background:var(--s2)"></i>Spark 2</span><span>${p.worker ? p.worker[0] : "-"} %</span></div>`; });
+}
+function hover(svg, hit, html){
+  const tip = $("tip");
+  hit.onmousemove = ev => { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, px = (ev.clientX - r.left) * vb.width / r.width;
+    const t = Math.max(0, Math.min(cur.end, (px - svg._L) / svg._W * cur.end));
+    tip.innerHTML = html(t); tip.style.display = "block"; tip.style.left = Math.min(window.innerWidth - 190, ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 14) + "px"; };
+  hit.onmouseleave = () => tip.style.display = "none";
+  hit.onclick = ev => { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal, px = (ev.clientX - r.left) * vb.width / r.width; setT((px - svg._L) / svg._W * cur.end); };
+}
+function drawAgents(){
+  const pc = t => (100 * t / cur.end).toFixed(2) + "%";
+  $("agents").innerHTML = AG.map(a => {
+    const st = cur.starts[a], en = cur.ends[a];
+    let h = "";
+    if (st != null && en != null) h += `<div style="left:${pc(st)};width:${pc(en - st)};background:${COL[a]};opacity:.3"></div>`;
+    for (const [a0, a1] of cur.segs[a]) h += `<div style="left:${pc(a0)};width:${pc(a1 - a0)};background:${COL[a]}"></div>`;
+    for (const m of cur.marks[a]) h += `<div style="left:${pc(m)};width:6px;background:var(--good)"></div>`;
+    h += `<div class="cur" id="cur-${a}"></div>`;
+    return `<div class="agent"><div class="name">${a}<small>${ROLE[a]}</small></div><div class="lane">${h}</div><div class="st" id="st-${a}"></div></div>`;
+  }).join("");
+}
+function setT(t){
+  T = Math.max(0, Math.min(cur.end, t)); $("scrub").value = T;
+  const S = cur.S, p = sampleAt(T), i = Math.min(cur.n - 1, Math.floor(T));
+  const shown = Math.max(0, Math.min(T - S.start, S.end - S.start));
+  $("t-timer").textContent = shown.toFixed(1);
+  let act = 0; AG.forEach(a => { if (cur.starts[a] != null && T >= cur.starts[a] && T < (cur.ends[a] ?? 1e9)) act += a === "integrate" ? 0 : 1; });
+  $("t-active").textContent = T >= cur.end ? 4 : act;
+  $("t-active").nextElementSibling.textContent = T >= cur.end ? "ran in parallel" : "of 4 in parallel";
+  $("t-rate").textContent = T >= cur.end ? fmt(cur.peak) : fmt(rateAt(T));
+  $("t-rate").nextElementSibling.textContent = T >= cur.end ? "tokens/s with 4 agents writing (best 10 s)" : "tokens/s, all agents";
+  $("t-tok").textContent = fmt(T >= cur.end ? S.completion_tokens : cur.cum[i]);
+  $("t-tok-u").textContent = `of ${fmt(S.completion_tokens)} - ${fmt(S.lines_written)} lines of code`;
+  let tp = 0, per = {}; for (const [tt, a, n] of cur.tests){ if (tt <= T){ if (a === "all") tp = n; else per[a] = n; } }
+  const sum = Object.values(per).reduce((x, y) => x + y, 0);
+  $("t-tests").textContent = tp || sum; $("t-tests-u").textContent = tp ? "full suite + live server/CLI test" : "module suites so far";
+  const done = T >= S.end;
+  $("t-res").textContent = done ? (S.success ? "Works" : "Failed") : "..."; $("t-res").style.color = done ? (S.success ? "var(--good)" : "var(--bad)") : "";
+  $("t-res-u").textContent = done ? `${S.wall_seconds} s from blank directory` : "building";
+  for (const [k, g, f, pw] of [["head", "g-h", "f-h", "p-h"], ["worker", "g-w", "f-w", "p-w"]]){
+    const v = p[k], atEnd = T >= cur.end, val = atEnd ? cur.gmean[k] : (v ? v[0] : 0);
+    $(g).textContent = v || atEnd ? Math.round(val) : "-"; $(f).style.width = val + "%";
+    $(pw).textContent = atEnd ? "mean while generating" : (v ? `${v[1] != null ? v[1].toFixed(0) + " W - " : ""}${v[2].toFixed(0)} °C` : "");
+  }
+  for (const [id, svg] of [["cx-rate", $("c-rate")], ["cx-gpu", $("c-gpu")]]){ const l = $(id); if (l){ const xx = svg._x(T); l.setAttribute("x1", xx); l.setAttribute("x2", xx); } }
+  AG.forEach(a => { $("cur-" + a).style.left = (100 * T / cur.end) + "%";
+    const st = cur.starts[a], en = cur.ends[a], pa = S.per_agent[a] || {};
+    let s = "idle";
+    if (st != null && T >= st) s = (en != null && T >= en) ? `<b>done</b> at ${(en - S.start).toFixed(0)} s - ${fmt(pa.tokens || 0)} tokens${pa.rounds ? " - " + pa.rounds + (pa.rounds > 1 ? " rounds" : " round") : ""}` : "<b>working</b>";
+    $("st-" + a).innerHTML = s; });
+}
+function table(){
+  let h = "<tr><th>t (s)</th><th>agents</th><th>tokens/s</th><th>tokens</th><th>Spark 1 %</th><th>Spark 2 %</th></tr>";
+  for (let t = 0; t <= cur.end; t += 5){ const p = sampleAt(t), i = Math.min(cur.n - 1, t); h += `<tr><td>${t}</td><td>${p.active}</td><td>${fmt(rateAt(t))}</td><td>${fmt(cur.cum[i])}</td><td>${p.head ? p.head[0] : "-"}</td><td>${p.worker ? p.worker[0] : "-"}</td></tr>`; }
+  $("datat").innerHTML = h;
+}
+function show(key){
+  cur = prep(RUNS[key]); const S = cur.S;
+  $("scrub").max = cur.end;
+  $("sub").textContent = `${META.model} - ${META.hardware} - engine: ${META.engines[key]} - temperature ${S.temperature}`;
+  drawRate(); drawGpu(); drawAgents(); table();
+  const pa = S.per_agent;
+  $("built").innerHTML = `<b>tasklite</b>, a task manager: SQLite storage, JSON HTTP API, command-line client, one-page web interface, README. ${fmt(S.lines_written)} lines, ${S.tests_passed} tests written by the agents and run in a container without network, then a live test: start the server, add two tasks from the command line, tick one, list, read the counters, load the page.`;
+  $("smoke").textContent = "$ live test (server + command line)\n" + (S.smoke || "");
+  setT(cur.end);
+}
+$("runsel").innerHTML = Object.keys(RUNS).map(k => `<option value="${k}">${META.engines[k]}</option>`).join("");
+$("runsel").onchange = e => { stop(); show(e.target.value); };
+if (Object.keys(RUNS).length < 2) $("runsel").style.display = "none";
+function stop(){ if (playing){ cancelAnimationFrame(playing); playing = null; $("play").textContent = "Play"; } }
+$("play").onclick = () => { if (playing) return stop(); if (T >= cur.end - 0.1) setT(0); $("play").textContent = "Pause"; const speed = META.speed || 1; let last = performance.now();
+  const tick = now => { setT(T + (now - last) / 1000 * speed); last = now; if (T >= cur.end){ stop(); return; } playing = requestAnimationFrame(tick); }; playing = requestAnimationFrame(tick); };
+$("scrub").oninput = e => { stop(); setT(+e.target.value); };
+$("tbl").onclick = () => { const c = $("tablecard"); c.style.display = c.style.display === "none" ? "block" : "none"; };
+if (META.compare){
+  $("cmp").style.display = "block";
+  $("cmpt").innerHTML = "<tr><th></th>" + META.compare.cols.map(c => `<th>${c}</th>`).join("") + "</tr>" + META.compare.rows.map(r => `<tr><td>${r[0]}</td>` + r.slice(1).map(v => `<td>${v}</td>`).join("") + "</tr>").join("");
+  $("cmpn").textContent = META.compare.note || "";
+}
+$("foot").textContent = META.foot || "";
+show(Object.keys(RUNS)[0]);
+</script>
+</body>
+</html>

@@ -1,0 +1,99 @@
+warm-up 4.1 s
+[    7.1s] text       start 
+[    7.1s] index      start 
+[    7.1s] answer     start 
+[    7.1s] cli        start 
+[   66.9s] cli        reply {'tokens': 2795, 'prompt_tokens': 1330, 'seconds': 59.79, 'ttft': 3.87, 'tok_s': 50.0}
+[   66.9s] cli        wait {'dep': 'text'}
+[   67.3s] answer     reply {'tokens': 2703, 'prompt_tokens': 1274, 'seconds': 60.26, 'ttft': 2.84, 'tok_s': 47.1}
+[   67.3s] answer     wait {'dep': 'text'}
+[   71.3s] index      reply {'tokens': 3242, 'prompt_tokens': 1284, 'seconds': 64.19, 'ttft': 1.91, 'tok_s': 52.1}
+[   71.3s] index      wait {'dep': 'text'}
+[   82.5s] text       reply {'tokens': 4703, 'prompt_tokens': 1256, 'seconds': 75.42, 'ttft': 0.94, 'tok_s': 63.1}
+[   83.3s] text       tests_fail {'round': 1, 'tail': 't.py:90: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_text.py::TestSplitSentences::test_no_split_on_period_
+[  103.4s] text       reply {'tokens': 2129, 'prompt_tokens': 6282, 'seconds': 20.11, 'ttft': 4.92, 'tok_s': 140.2}
+[  104.3s] text       tests_pass {'round': 2, 'passed': 32, 'files': ['tests/test_text.py']}
+[  104.3s] text       end {'ok': True, 'rounds': 2}
+[  104.3s] answer     wait {'dep': 'index'}[  104.3s] cli        wait {'dep': 'index'}
+
+[  105.1s] index      tests_pass {'round': 1, 'passed': 21, 'files': ['ragpocket/index.py', 'tests/test_index.py']}
+[  105.1s] index      end {'ok': True, 'rounds': 1}
+[  105.1s] cli        wait {'dep': 'answer'}
+[  106.0s] answer     tests_pass {'round': 1, 'passed': 16, 'files': ['ragpocket/answer.py', 'tests/test_answer.py']}
+[  106.0s] answer     end {'ok': True, 'rounds': 1}
+[  106.8s] cli        tests_pass {'round': 1, 'passed': 14, 'files': ['ragpocket/cli.py', 'README.md', 'tests/test_cli.py']}
+[  106.8s] cli        end {'ok': True, 'rounds': 1}
+[  106.8s] integrate  start 
+[  108.2s] integrate  all_pass {'round': 1, 'passed': 83}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "ragpocket",
+ "project_title": "RAG Pocket",
+ "seed": 202,
+ "warmup_s": 4.08,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797261938.45,
+ "start": 7.09,
+ "parallel_end": 106.79,
+ "end": 108.19,
+ "wall_seconds": 101.1,
+ "parallel_seconds": 99.7,
+ "completion_tokens": 15572,
+ "prompt_tokens": 11426,
+ "requests": 5,
+ "agent_rounds": 5,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 156.2,
+ "lines_written": 1358,
+ "final_suite": {
+  "ok": true,
+  "passed": 83,
+  "failed": 0,
+  "tail": "........................................................................ [ 86%]\n...........                                                              [100%]\n83 passed in 0.15s\n"
+ },
+ "per_agent": {
+  "text": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 32,
+   "stop": "tests_pass",
+   "tokens": 6832,
+   "end": 104.3
+  },
+  "index": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 21,
+   "stop": "tests_pass",
+   "tokens": 3242,
+   "end": 105.14
+  },
+  "answer": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 16,
+   "stop": "tests_pass",
+   "tokens": 2703,
+   "end": 105.96
+  },
+  "cli": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 14,
+   "stop": "tests_pass",
+   "tokens": 2795,
+   "end": 106.79
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 108.19
+  }
+ }
+}
+AGENTSDONE

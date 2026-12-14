@@ -1,0 +1,29 @@
+{
+  "date": "2026-12-13",
+  "model": "Qwen4-35B-A3B BF16",
+  "platform": "2 DGX Spark TP2",
+  "method": "bench/fidelity/quality_probe.py TEXTS, 8 texts, 1698 teacher-forced positions. Reference: Hugging Face Transformers Qwen4ExpTextDecoderLayer on CPU, BF16 parameters cast to FP32, FP32 activations, streamed layer by layer (capture script written by Codex; its successor is bench/fidelity/hf_reference.py). decisive = different first token although the reference preferred its own by more than 0.5 nat. dlp = log-probability of the actual next token.",
+  "against_fp32": {
+    "qengine g3 (commit 56d2b9a, TP2, score mode)": {"top1_agree_pct": 96.11, "decisive": 4, "mean_abs_dlp": 0.0692, "worst_abs_dlp": 4.520, "ppl": 2.859},
+    "HF Transformers, BF16 activations": {"top1_agree_pct": 96.35, "decisive": 5, "mean_abs_dlp": 0.0879, "worst_abs_dlp": 3.908, "ppl": 2.865},
+    "vLLM stock, BF16 attention cache": {"top1_agree_pct": 95.76, "decisive": 9, "mean_abs_dlp": 0.0898, "worst_abs_dlp": 5.170, "ppl": 2.841},
+    "vLLM stock, FP8 attention cache": {"top1_agree_pct": 95.52, "decisive": 9, "mean_abs_dlp": 0.0946, "worst_abs_dlp": 4.965, "ppl": 2.860},
+    "fp32_ppl": 2.864
+  },
+  "against_vllm_stock_bf16_cache": {
+    "qengine g3": {"top1_agree_pct": 95.47, "decisive": 12, "mean_abs_dlp": 0.0908},
+    "vLLM stock, FP8 attention cache": {"top1_agree_pct": 95.29, "decisive": 8, "mean_abs_dlp": 0.0837}
+  },
+  "greedy_reread_by_vllm_fp8_cache": {"qengine": {"tokens": 9408, "not_first": 359, "decisive": 162, "ppl": 1.1544}, "vllm_itself": {"tokens": 9330, "not_first": 321, "decisive": 141, "ppl": 1.1512}},
+  "speed_same_day_tok_s": {
+    "columns": ["qengine g3 gate2 mtp2", "vLLM best known (patches, MTP, FP8 cache)", "vLLM stock FP8 cache", "vLLM stock BF16 cache"],
+    "prose_1_T0": ["77.6-78.0", "60.2-61.2", "41.9-42.0", "41.9-42.0"],
+    "code_1_T0": ["114.8-115.0", "77.2-77.5", "41.8-42.1", "41.9"],
+    "four_streams_T0": [212.3, 148.3, 128.5, 129.1],
+    "prose_1_T06": ["73.8-77.5", "57.2-60.3", "41.4-41.6", null],
+    "code_1_T06": ["103.0-107.1", "72.2-74.6", "41.5-41.6", null],
+    "four_streams_T06": [177.0, 151.6, 127.4, null]
+  },
+  "four_agent_build_T06": {"qengine_wall_s": [118.5, 136.6, 156.3, 222.2, 678.3], "vllm_best_wall_s": [132.0, 134.9, 141.8, 142.7, 287.9], "success": "10/10", "per_stream_code_tok_s_4_active": {"qengine": "45-52", "vllm_best": "46-52"}},
+  "notes": "Sampled tokens at T=0.8 differ between engines at a few threshold positions (top-p cut); the FP32 reference sits between them. vLLM cannot run this model in float32 (QSA requires BF16). QE_RDMA=1 on g3: no speed change, identical greedy outputs on 24 prompts."
+}

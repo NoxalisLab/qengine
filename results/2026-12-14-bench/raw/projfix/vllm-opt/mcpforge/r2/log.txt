@@ -1,0 +1,107 @@
+warm-up 1.3 s
+[    4.3s] protocol   start 
+[    4.3s] tools      start 
+[    4.3s] server     start 
+[    4.3s] client     start 
+[   53.7s] protocol   reply {'tokens': 2181, 'prompt_tokens': 1466, 'seconds': 49.35, 'ttft': 0.35, 'tok_s': 44.5}
+[   55.0s] protocol   tests_fail {'round': 1, 'tail': 't line 74)\n=========================== short test summary info ============================\nERROR tests/test_protocol.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !
+[   67.3s] client     reply {'tokens': 2762, 'prompt_tokens': 1543, 'seconds': 62.94, 'ttft': 1.18, 'tok_s': 44.7}
+[   67.3s] client     wait {'dep': 'protocol'}
+[   70.2s] protocol   reply {'tokens': 672, 'prompt_tokens': 4052, 'seconds': 15.23, 'ttft': 0.5, 'tok_s': 45.6}
+[   71.2s] protocol   tests_pass {'round': 2, 'passed': 22, 'files': ['mcpforge/protocol.py']}
+[   71.2s] protocol   end {'ok': True, 'rounds': 2}[   71.2s] client     wait {'dep': 'tools'}
+
+[   91.0s] server     reply {'tokens': 4110, 'prompt_tokens': 1493, 'seconds': 86.62, 'ttft': 1.18, 'tok_s': 48.1}
+[   91.0s] server     wait {'dep': 'tools'}
+[   95.9s] tools      reply {'tokens': 4527, 'prompt_tokens': 1471, 'seconds': 91.58, 'ttft': 1.18, 'tok_s': 50.1}
+[   96.9s] tools      tests_fail {'round': 1, 'tail': '/tools.py:55: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_tools.py::TestSafeEvalAccepted::test_unary_minus
+[  123.3s] tools      reply {'tokens': 2142, 'prompt_tokens': 6585, 'seconds': 26.47, 'ttft': 0.48, 'tok_s': 82.4}
+[  124.3s] tools      tests_pass {'round': 2, 'passed': 41, 'files': ['mcpforge/tools.py']}
+[  124.3s] tools      end {'ok': True, 'rounds': 2}
+[  124.3s] client     wait {'dep': 'server'}
+[  125.2s] server     tests_fail {'round': 1, 'tail': 'protocol.py)\n=========================== short test summary info ============================\nERROR tests/test_server.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !
+[  139.7s] server     reply {'tokens': 1140, 'prompt_tokens': 5883, 'seconds': 14.52, 'ttft': 0.38, 'tok_s': 80.6}
+[  140.6s] server     tests_fail {'round': 2, 'tail': 'rge/server.py:133: RPCError\n=========================== short test summary info ============================\nFAILED tests/test_server.py::TestToolsCall::test_tools_call_unknown
+[  153.1s] server     reply {'tokens': 1007, 'prompt_tokens': 7715, 'seconds': 12.52, 'ttft': 0.33, 'tok_s': 82.6}
+[  154.0s] server     tests_pass {'round': 3, 'passed': 29, 'files': ['mcpforge/server.py']}
+[  154.0s] server     end {'ok': True, 'rounds': 3}
+[  155.2s] client     tests_fail {'round': 1, 'tail': 'client.py:81: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_client.py::test_client_tool_error - AssertionErr
+[  172.4s] client     reply {'tokens': 1389, 'prompt_tokens': 4823, 'seconds': 17.19, 'ttft': 0.52, 'tok_s': 83.3}
+[  173.8s] client     tests_pass {'round': 2, 'passed': 13, 'files': ['tests/test_client.py']}
+[  173.8s] client     end {'ok': True, 'rounds': 2}
+[  173.8s] integrate  start 
+[  176.0s] integrate  all_pass {'round': 1, 'passed': 105}
+{
+ "engine": "vllm-opt",
+ "endpoint_model": "Qwen4-35B-A3B",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 2,
+ "seed_mode": "crc32(project/agent/round)",
+ "harness": "agents3 v2 (normalized pytest timings)",
+ "warmup_s": 1.33,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797263623.21,
+ "start": 4.33,
+ "parallel_end": 173.85,
+ "end": 176.03,
+ "wall_seconds": 171.7,
+ "parallel_seconds": 169.5,
+ "completion_tokens": 19930,
+ "prompt_tokens": 35031,
+ "requests": 9,
+ "agent_rounds": 9,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 117.6,
+ "lines_written": 1565,
+ "final_suite": {
+  "ok": true,
+  "passed": 105,
+  "failed": 0,
+  "tail": "........................................................................ [ 68%]\n.................................                                        [100%]\n105 passed in N.NNs\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 22,
+   "stop": "tests_pass",
+   "tokens": 2853,
+   "end": 71.24
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 41,
+   "stop": "tests_pass",
+   "tokens": 6669,
+   "end": 124.32
+  },
+  "server": {
+   "ok": true,
+   "rounds": 3,
+   "tests_passed": 29,
+   "stop": "tests_pass",
+   "tokens": 6257,
+   "end": 154.02
+  },
+  "client": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 13,
+   "stop": "tests_pass",
+   "tokens": 4151,
+   "end": 173.85
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 176.03
+  }
+ }
+}
+AGENTSDONE

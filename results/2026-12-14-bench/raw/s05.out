@@ -1,0 +1,16 @@
+SB vllm-opt p2 code     n=1000 T=0.6 ct=1000 ttft=0.117s dec=80.16 tot=12.592s fin=length
+SB vllm-opt p2 prose_en n=1000 T=0.6 ct=1000 ttft=0.098s dec=60.56 tot=16.611s fin=length
+SB vllm-opt p2 prose_fr n=1000 T=0.6 ct=1000 ttft=0.096s dec=60.01 tot=16.759s fin=length
+SB vllm-opt p2 code     n=500 T=0.6 ct=500 ttft=0.132s dec=78.24 tot=6.522s fin=length
+SB vllm-opt p2 prose_en n=500 T=0.6 ct=500 ttft=0.095s dec=59.41 tot=8.511s fin=length
+SB vllm-opt p2 prose_fr n=500 T=0.6 ct=500 ttft=0.095s dec=60.04 tot=8.422s fin=length
+SB vllm-opt p2 code     n=1000 T=0.0 ct=1000 ttft=0.131s dec=83.64 tot=12.086s fin=length
+SB vllm-opt p2 prose_en n=1000 T=0.0 ct=1000 ttft=0.124s dec=63.49 tot=15.875s fin=length
+SB vllm-opt p2 prose_fr n=1000 T=0.0 ct=1000 ttft=0.138s dec=61.12 tot=16.499s fin=length
+SB vllm-opt p2 code     n=500 T=0.0 ct=500 ttft=0.102s dec=83.12 tot=6.118s fin=length
+SB vllm-opt p2 prose_en n=500 T=0.0 ct=500 ttft=0.122s dec=66.59 tot=7.63s fin=length
+SB vllm-opt p2 prose_fr n=500 T=0.0 ct=500 ttft=0.094s dec=62.36 tot=8.113s fin=length
+SBDONE
+12:41:46 p:evalarena:101:1 1
+12:44:37 p:mcpforge:101:1 1
+12:46:59 p:ragpocket:101:1 1

@@ -1,0 +1,110 @@
+[    3.0s] protocol   start 
+[    3.0s] tools      start 
+[    3.0s] server     start 
+[    3.0s] client     start 
+[   51.1s] protocol   reply {'tokens': 2399, 'prompt_tokens': 1466, 'seconds': 48.13, 'ttft': 2.29, 'tok_s': 52.3}
+[   52.1s] protocol   tests_pass {'round': 1, 'passed': 23, 'files': ['mcpforge/protocol.py', 'tests/test_protocol.py']}
+[   52.1s] protocol   end {'ok': True, 'rounds': 1}
+[   58.3s] client     reply {'tokens': 2592, 'prompt_tokens': 1543, 'seconds': 55.32, 'ttft': 3.38, 'tok_s': 49.9}
+[   58.3s] client     wait {'dep': 'tools'}
+[   70.5s] server     reply {'tokens': 3929, 'prompt_tokens': 1493, 'seconds': 67.45, 'ttft': 4.44, 'tok_s': 62.4}
+[   70.5s] server     wait {'dep': 'tools'}
+[   74.8s] tools      reply {'tokens': 4399, 'prompt_tokens': 1471, 'seconds': 71.84, 'ttft': 1.23, 'tok_s': 62.3}
+[   74.8s] tools      missing_files {'round': 1, 'files': ['tests/test_tools.py']}
+[   98.3s] tools      reply {'tokens': 2669, 'prompt_tokens': 5908, 'seconds': 23.48, 'ttft': 4.6, 'tok_s': 141.4}
+[   99.2s] tools      tests_fail {'round': 2, 'tail': 'ools.py:206: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_tools.py::TestDefaultRegistry::test_read_file_too
+[  124.8s] tools      reply {'tokens': 2674, 'prompt_tokens': 8876, 'seconds': 25.58, 'ttft': 6.83, 'tok_s': 142.6}
+[  125.6s] tools      tests_fail {'round': 3, 'tail': 's.py:279: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_tools.py::TestDefaultRegistry::test_search_notes_rec
+[  153.9s] tools      reply {'tokens': 2699, 'prompt_tokens': 11997, 'seconds': 28.28, 'ttft': 9.29, 'tok_s': 142.1}
+[  154.8s] tools      tests_fail {'round': 4, 'tail': 's.py:280: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_tools.py::TestDefaultRegistry::test_search_notes_rec
+[  186.5s] tools      reply {'tokens': 2780, 'prompt_tokens': 15170, 'seconds': 31.77, 'ttft': 11.75, 'tok_s': 138.9}
+[  187.4s] tools      tests_fail {'round': 5, 'tail': 's.py:280: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_tools.py::TestDefaultRegistry::test_search_notes_rec
+[  214.7s] tools      reply {'tokens': 1822, 'prompt_tokens': 18430, 'seconds': 27.33, 'ttft': 14.34, 'tok_s': 140.3}
+[  215.6s] tools      tests_pass {'round': 6, 'passed': 23, 'files': ['mcpforge/tools.py']}
+[  215.6s] tools      end {'ok': True, 'rounds': 6}[  215.6s] client     wait {'dep': 'server'}
+
+[  216.5s] server     tests_fail {'round': 1, 'tail': 'protocol.py)\n=========================== short test summary info ============================\nERROR tests/test_server.py\n!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !
+[  248.3s] server     reply {'tokens': 3909, 'prompt_tokens': 5705, 'seconds': 31.8, 'ttft': 4.34, 'tok_s': 142.4}
+[  249.1s] server     tests_fail {'round': 2, 'tail': 'test_server.py:112: KeyError\n=========================== short test summary info ============================\nFAILED tests/test_server.py::TestToolsCall::test_tools_call_succes
+[  264.8s] server     reply {'tokens': 1118, 'prompt_tokens': 9859, 'seconds': 15.67, 'ttft': 7.56, 'tok_s': 137.9}
+[  265.6s] server     tests_fail {'round': 3, 'tail': '3: AssertionError\n=========================== short test summary info ============================\nFAILED tests/test_server.py::TestToolsCall::test_tools_call_tool_error_return
+[  294.3s] server     reply {'tokens': 2808, 'prompt_tokens': 11334, 'seconds': 28.64, 'ttft': 8.77, 'tok_s': 141.3}
+[  295.1s] server     tests_pass {'round': 4, 'passed': 25, 'files': ['tests/test_server.py']}
+[  295.1s] server     end {'ok': True, 'rounds': 4}
+[  296.6s] client     tests_fail {'round': 1, 'tail': 'ient.py:112: AttributeError\n=========================== short test summary info ============================\nFAILED tests/test_client.py::TestMain::test_main_tool_error - Attri
+[  308.1s] client     reply {'tokens': 1141, 'prompt_tokens': 4432, 'seconds': 11.45, 'ttft': 3.38, 'tok_s': 141.4}
+[  309.7s] client     tests_pass {'round': 2, 'passed': 15, 'files': ['tests/test_client.py']}
+[  309.7s] client     end {'ok': True, 'rounds': 2}
+[  309.7s] integrate  start 
+[  312.0s] integrate  all_pass {'round': 1, 'passed': 86}
+{
+ "engine": "qengine",
+ "endpoint_model": "qengine",
+ "project": "mcpforge",
+ "project_title": "MCP Forge",
+ "seed": 202,
+ "temperature": 0.6,
+ "top_k": 20,
+ "top_p": 0.95,
+ "agents": 4,
+ "wall_cap_s": 600.0,
+ "success": true,
+ "wall_clock_start_epoch": 1797251490.55,
+ "start": 3.0,
+ "parallel_end": 309.69,
+ "end": 311.98,
+ "wall_seconds": 309.0,
+ "parallel_seconds": 306.7,
+ "completion_tokens": 34939,
+ "prompt_tokens": 97684,
+ "requests": 13,
+ "agent_rounds": 13,
+ "integration_rounds": 1,
+ "tokens_per_second_parallel_phase": 113.9,
+ "lines_written": 1560,
+ "final_suite": {
+  "ok": true,
+  "passed": 86,
+  "failed": 0,
+  "tail": "........................................................................ [ 83%]\n..............                                                           [100%]\n86 passed in 0.89s\n"
+ },
+ "per_agent": {
+  "protocol": {
+   "ok": true,
+   "rounds": 1,
+   "tests_passed": 23,
+   "stop": "tests_pass",
+   "tokens": 2399,
+   "end": 52.11
+  },
+  "tools": {
+   "ok": true,
+   "rounds": 6,
+   "tests_passed": 23,
+   "stop": "tests_pass",
+   "tokens": 17043,
+   "end": 215.56
+  },
+  "server": {
+   "ok": true,
+   "rounds": 4,
+   "tests_passed": 25,
+   "stop": "tests_pass",
+   "tokens": 11764,
+   "end": 295.11
+  },
+  "client": {
+   "ok": true,
+   "rounds": 2,
+   "tests_passed": 15,
+   "stop": "tests_pass",
+   "tokens": 3733,
+   "end": 309.69
+  },
+  "integrate": {
+   "tokens": 0,
+   "end": 311.98
+  }
+ }
+}
+AGENTSDONE
