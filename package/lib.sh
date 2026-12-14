@@ -27,7 +27,7 @@ qe_load_config() {
   : "${BUSY_NAME_RE:=^(qengine|qe-|qwen4-)}" "${BUSY_IMAGE_RE:=vllm}"
   : "${DRAFT_HEAD=auto}" "${NCCL_IMAGE:=}" "${API_KEY_FILE:=}" "${EXTRA_ENV:=}"
   : "${HF_MODEL_REPO=Qwen/Qwen4-35B-A3B}" "${HF_MODEL_REVISION:=main}" "${MODEL_MIN_FREE_GB:=120}"
-  : "${DRAFT_HF_REPO=dschaerer/qengine-mtp2}" "${DRAFT_FILE:=mtp2.safetensors}"
+  : "${DRAFT_HF_REPO=noxalis/qengine-mtp2}" "${DRAFT_FILE:=mtp2.safetensors}"
   : "${DRAFT_SHA256=71a1065b019f47a0741557b68a26c988e5f1ecb05fac6757275dc457d0c03985}"
   : "${SYNC_MODEL:=1}" "${X12_CHECK:=quick}"
   local k v

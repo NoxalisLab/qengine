@@ -13,7 +13,7 @@ RDMA), and serves an OpenAI-compatible HTTP API.
   model verifies them. Drafting never changes the output: greedy outputs are identical with any number of
   drafts and any load, and a sampled output is fixed by its seed whatever the drafts and the load. The
   published speeds use **mtp2**, a draft head we retrained for this engine (downloaded by the installer from
-  Hugging Face, [dschaerer/qengine-mtp2](https://huggingface.co/dschaerer/qengine-mtp2)).
+  Hugging Face, [noxalis/qengine-mtp2](https://huggingface.co/noxalis/qengine-mtp2)).
 - **Reproducible by default.** A sampled request without a seed gets one derived from the request
   (`QE_AUTO_SEED=1`), so the same request gives the same answer; the seed used is returned.
 
@@ -162,7 +162,7 @@ commented there) holds the site values; the scripts turn them into the engine's 
 | `X12_CHECK` | quick | x12 losslessness check at install: quick (2 files), full, off |
 | `QE_DIR`, `WORKER_QE_DIR` | required, same | install directory (binary, NCCL, sources, logs, Python venv) |
 | `DRAFT_HEAD`, `WORKER_DRAFT_HEAD` | auto | `auto`: `QE_DIR/drafts/mtp2.safetensors`, downloaded; a path; empty: the checkpoint's own MTP head |
-| `DRAFT_HF_REPO`, `DRAFT_SHA256` | `dschaerer/qengine-mtp2`, published hash | source and expected sha256 of mtp2 |
+| `DRAFT_HF_REPO`, `DRAFT_SHA256` | `noxalis/qengine-mtp2`, published hash | source and expected sha256 of mtp2 |
 | `NCCL_IMAGE`, `NCCL_WHEEL` | empty, `nvidia-nccl-cu13==2.31.2` | where NCCL comes from |
 | `NVCC` | `/usr/local/cuda/bin/nvcc` | compiler |
 | `QE_IMAGE` | `qengine:runtime` | head runtime image (built if missing) |

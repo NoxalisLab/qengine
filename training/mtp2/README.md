@@ -1,7 +1,7 @@
 # How mtp2 was trained
 
 Self-distillation of the checkpoint's MTP head on Qwen4-35B-A3B's own outputs. The resulting file is
-published on Hugging Face ([dschaerer/qengine-mtp2](https://huggingface.co/dschaerer/qengine-mtp2), model
+published on Hugging Face ([noxalis/qengine-mtp2](https://huggingface.co/noxalis/qengine-mtp2), model
 card in `hf/mtp2/README.md`); these scripts are the recipe, kept as they were run.
 
 | Step | Script | What it does |

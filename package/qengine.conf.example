@@ -42,7 +42,7 @@ WORKER_QE_DIR=
 #   empty the checkpoint's own MTP head (slower; identical outputs)
 DRAFT_HEAD=auto
 WORKER_DRAFT_HEAD=
-DRAFT_HF_REPO=dschaerer/qengine-mtp2
+DRAFT_HF_REPO=noxalis/qengine-mtp2
 # sha256 the downloaded or given file must have (the published mtp2). Empty: not compared.
 DRAFT_SHA256=71a1065b019f47a0741557b68a26c988e5f1ecb05fac6757275dc457d0c03985
 

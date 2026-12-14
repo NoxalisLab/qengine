@@ -27,7 +27,7 @@ many tokens each step accepts, i.e. the speed.
 | sha256 | `71a1065b019f47a0741557b68a26c988e5f1ecb05fac6757275dc457d0c03985` |
 | Base model | Qwen/Qwen4-35B-A3B (BF16), whose weights are frozen; only the MTP head is trained |
 | Licence | Apache-2.0, as the base model (Copyright 2026 Alibaba Cloud for the base model) |
-| Used by | qengine `QE_MTP_WEIGHTS` (the installer downloads it: `DRAFT_HF_REPO=dschaerer/qengine-mtp2`) |
+| Used by | qengine `QE_MTP_WEIGHTS` (the installer downloads it: `DRAFT_HF_REPO=noxalis/qengine-mtp2`) |
 
 ## Training
 
