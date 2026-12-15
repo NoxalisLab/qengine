@@ -13,7 +13,8 @@
 #     host, where the binary was built with `make NCCL_DIR=...` (or the nvcc line in the Makefile):
 #       docker run ... -v /path/to/build:/se:ro -e QE_ENGINE=/se/qengine -e LD_LIBRARY_PATH=/se/nccl \
 #                  qengine:dev server
-#     For development: a new binary needs no image build. The host-built binary needs glibc and
+#     Put data/mtp_hot64.txt in /path/to/build/data/ (the engine reads it next to its binary; package/install.sh
+#     does this). For development: a new binary needs no image build. The host-built binary needs glibc and
 #     libstdc++ no newer than this image's (Ubuntu 24.04, as DGX OS 7).
 #
 # How the measurements of 2026-12-13 were run: image qengine:dev, built on 2026-12-10 from this file as it
@@ -67,3 +68,5 @@ FROM runtime AS host-built
 FROM runtime AS image-built
 COPY --from=build /opt/nccl/nvidia/nccl/lib/libnccl.so.2 /opt/qengine/lib/libnccl.so.2
 COPY --from=build /qengine /opt/qengine/qengine
+# the draft head's hot vocabulary, read next to the binary (QE_MTP_HOT)
+COPY data/mtp_hot64.txt /opt/qengine/data/mtp_hot64.txt

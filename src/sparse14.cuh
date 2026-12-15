@@ -2,7 +2,7 @@
 // QE_LAZY_AB admission 3 = compact, 4 = compact and compare with old sampler.
 // Only used for a single refined segment. The union index belongs to the last
 // refine call. Reuse across sequences or separate refine calls is invalid.
-// QE_SPARSE_SAMPLE=1 (default on since 14/12/2026, 0 turns it off; Codex sparse14): solo sampled rows with the lazy head sample from the
+// QE_SPARSE_SAMPLE=1 (default on since 14/12/2026, 0 turns it off): solo sampled rows with the lazy head sample from the
 // exact survivors (32 score/id pairs per rank); 2: also run the full sampler and exit on any difference.
 static int sparse_mode = (getenv("QE_SPARSE_SAMPLE") ? atoi(getenv("QE_SPARSE_SAMPLE")) : 1)==2 ? 4 : (getenv("QE_SPARSE_SAMPLE") ? atoi(getenv("QE_SPARSE_SAMPLE")) : 1) ? 3 : 0;
 struct SparseCounts {

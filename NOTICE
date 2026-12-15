@@ -17,6 +17,10 @@ Copyright contributors to the vLLM project, licensed under the Apache License, V
 keeps its upstream SPDX header; the local changes are described at the top of each file and in
 baselines/vllm/README.md. They are only used to run the vLLM baseline of the benchmarks.
 
+data/mtp_hot64.txt is a list of token ids of the Qwen4 tokenizer, ranked by their frequency in public
+texts (Project Gutenberg books, random Wikipedia articles, README files of public GitHub projects, the
+CPython standard library; see tools/mtp_hot_corpus.py). It contains no text from these sources.
+
 Third-party components used but not distributed
 -----------------------------------------------
 - Qwen4-35B-A3B (Qwen team, Alibaba Cloud), Apache License 2.0, "Copyright 2026 Alibaba Cloud".

@@ -46,7 +46,7 @@ __global__ void depth_finish14(const DraftPair14* partial, float* out,
         out[0]=p[0].hi; out[1]=float(p[0].id); out[2]=p[0].lo; out[3]=curand_uniform(&rng);
     }
 }
-// QE_DEPTH_GATE=1 (default on since 14/12/2026, 0 turns it off; Codex depth14 mode 6): solo sampled K=4 requests draft further only while the
+// QE_DEPTH_GATE=1 (default on since 14/12/2026, 0 turns it off; gap gate, mode 6): solo sampled K=4 requests draft further only while the
 // latest MTP top1-top2 gap is >= 2.5; 2: draw-aware threshold (mode 7). The target computation is unchanged.
 static int depth_mode14=(getenv("QE_DEPTH_GATE") ? atoi(getenv("QE_DEPTH_GATE")) : 1)==2 ? 7 : (getenv("QE_DEPTH_GATE") ? atoi(getenv("QE_DEPTH_GATE")) : 1) ? 6 : 0;
 // QE_DEPTH_THR: mode 6 threshold on the MTP top1-top2 logit gap (default 2.5). Drafts never change a seeded output.

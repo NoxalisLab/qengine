@@ -260,6 +260,69 @@ static __global__ void long_list(PW W, const bf16* X, Out* Y, int rows, int kl,
     }
 }
 
+// Heavy experts' token lists cut in chunks of 128 tokens: one task is one
+// 8-row panel times one chunk, so long lists spread over more CTAs. Each
+// output element is still computed by one task with the whole K chain in
+// increasing k16 steps then its escapes in order (W.K <= 2048: one resident
+// panel), as in resident_panel, so results do not change.
+static __global__ void heavy_tasks(const int* start, const int* heavy, int panels, int* off) { pdl_enter();
+    if (threadIdx.x || blockIdx.x) return;
+    int n = heavy[0], o = 0;
+    for (int i = 0; i < n; i++) {
+        off[i] = o;
+        int e = heavy[1 + i], c = start[e + 1] - start[e];
+        o += panels * ((c + 127) / 128);
+    }
+    off[n] = o;
+}
+
+template<Kind mode, class Out>
+static __global__ void long_split(PW W, const bf16* X, Out* Y, int rows, int kl,
+                                  const int* start, const int* list, const int* heavy,
+                                  const int* off) { pdl_enter();
+    extern __shared__ uint32_t sw[];
+    const int panels = (rows + 7) / 8, n = heavy[0], tasks = off[n];
+    const int width = (W.K + 15) / 16 * 16, pitch = width / 2 + 4;
+    int group = (threadIdx.x % 32) / 4, quad = threadIdx.x % 4;
+    for (int task = blockIdx.x; task < tasks; task += gridDim.x) {
+        int lo = 0, hi = n - 1;
+        while (lo < hi) {
+            int mid = (lo + hi + 1) / 2;
+            if (off[mid] <= task) lo = mid; else hi = mid - 1;
+        }
+        const int e = heavy[1 + lo], local = task - off[lo];
+        const int r0 = (local % panels) * 8, tb = (local / panels) * 128;
+        const int te = min(start[e + 1] - start[e], tb + 128);
+        const int* lst = list + start[e];
+        decode(W, e * rows + r0, rows - r0, 0, width, 8, sw, pitch);
+        __syncthreads();
+        for (int t = tb + (threadIdx.x / 32) * 16; t < te; t += 8 * 16) {
+            int p[2];
+            const bf16* x[2];
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+                int j = t + group + h * 8;
+                p[h] = j < te ? lst[j] : -1;
+                x[h] = input<mode>(X, max(0, p[h]), kl, W.K);
+            }
+            Acc d = {};
+            for (int k = 0; k < W.K; k += 16) {
+                int c = k + quad * 2;
+                const uint32_t* b = sw + group * pitch + k / 2 + quad;
+                mma(d, pair_at(x[0],c,W.K), pair_at(x[1],c,W.K), pair_at(x[0],c+8,W.K),
+                    pair_at(x[1],c+8,W.K), b[0], b[4]);
+            }
+#pragma unroll
+            for (int i = 0; i < 4; ++i) {
+                int r = r0 + quad * 2 + i % 2, h = i / 2;
+                if (p[h] < 0 || r >= rows) continue;
+                save<mode>(Y, rows, p[h], r, d.v[i], W, e * rows, x[h]);
+            }
+        }
+        __syncthreads();
+    }
+}
+
 // One CTA per 32 rows. Broadcast four escapes per row at a time to all T.
 // Rows with no entries never touch Y.
 static __global__ void escapes(PW W, const bf16* X, int ldx, int T, float* Y, int ldy) { pdl_enter();
@@ -571,12 +634,13 @@ struct X12Workspace {
             return;
         }
         int pairs = maxT * 8, tiles = (pairs + 255) / 256;
-        size_t words = 2 * pairs + tiles * x12::experts + 2 * (x12::experts + 1);
+        size_t words = 2 * pairs + tiles * x12::experts + 3 * (x12::experts + 1);
         x12::check(cudaMallocAsync(reinterpret_cast<void**>(&storage), words * sizeof(int), s));
         capacity = maxT; owner = device; stream = s;
         list = storage; rank = list + pairs; hist = rank + pairs;
         start = hist + tiles * x12::experts;
         heavy = start + x12::experts + 1;
+        off = heavy + x12::experts + 1;
     }
 
     // Call before destroying the stream to recycle memory immediately.
@@ -586,7 +650,7 @@ struct X12Workspace {
         x12::check(cudaGetDevice(&device));
         x12::require(device == owner, "X12Workspace: release on owning device");
         x12::check(cudaFreeAsync(storage, stream));
-        storage = list = rank = hist = start = heavy = nullptr;
+        storage = list = rank = hist = start = heavy = off = nullptr;
         capacity = 0;
     }
     ~X12Workspace() {
@@ -616,6 +680,7 @@ struct X12Workspace {
     int* list = nullptr;
     int* start = nullptr;
     int* heavy = nullptr;
+    int* off = nullptr;
 private:
     int *storage = nullptr, *hist = nullptr, *rank = nullptr;
     int capacity = 0, owner = -1;
@@ -644,7 +709,14 @@ inline void grouped(const PW& W, const bf16* X, const int* ids, Out* Y, int T,
     check(cudaGetLastError());
     int width = std::min(2048, (W.K+15)/16*16);
     size_t bytes = 8 * (width/2+4) * sizeof(uint32_t);
-    long_list<mode><<<256,threads,bytes,s>>>(W, X, Y, rows, kl, ws.start, ws.list, ws.heavy);
+    if (W.K <= 2048) {
+        heavy_tasks<<<1,32,0,s>>>(ws.start, ws.heavy, (rows+7)/8, ws.off);
+        check(cudaGetLastError());
+        long_split<mode><<<1024,threads,bytes,s>>>(W, X, Y, rows, kl, ws.start, ws.list,
+                                                   ws.heavy, ws.off);
+    } else {
+        long_list<mode><<<256,threads,bytes,s>>>(W, X, Y, rows, kl, ws.start, ws.list, ws.heavy);
+    }
     check(cudaGetLastError());
 }
 } // namespace x12

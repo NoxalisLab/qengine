@@ -159,6 +159,9 @@ rm -f "$QE_DIR"/src/*.cu "$QE_DIR"/src/*.cuh "$QE_DIR"/src/*.hpp
 cp "$ENGINE_DIR"/src/*.cu "$ENGINE_DIR"/src/*.cuh "$ENGINE_DIR"/src/*.hpp "$QE_DIR/src/" || die "cannot copy the sources"
 W "rm -f '$WORKER_QE_DIR'/src/*.cu '$WORKER_QE_DIR'/src/*.cuh '$WORKER_QE_DIR'/src/*.hpp" \
   && scp -q -o BatchMode=yes "$QE_DIR"/src/* "$WORKER_SSH:$WORKER_QE_DIR/src/" || die "cannot copy the sources to the worker"
+# data files read by the engine next to its binary (data/mtp_hot64.txt: the MTP draft head's hot vocabulary)
+mkdir -p "$QE_DIR/data" && cp "$ENGINE_DIR"/data/*.txt "$QE_DIR/data/" || die "cannot copy the data files"
+W "mkdir -p '$WORKER_QE_DIR/data'" && scp -q -o BatchMode=yes "$QE_DIR"/data/*.txt "$WORKER_SSH:$WORKER_QE_DIR/data/" || die "cannot copy the data files to the worker"
 hs=$(D=$QE_DIR bash -c "$SRC_SUM"); ws=$(W "D='$WORKER_QE_DIR' bash -s" <<<"$SRC_SUM")
 [ -n "$hs" ] && [ "$hs" = "$ws" ] && ok "same sources on both nodes (sha256 $hs)" || die "the sources differ between the nodes"
 
@@ -212,7 +215,7 @@ fi
 echo
 if [ "$fail" = 0 ]; then
   echo "Installed. Next:"
-  echo "  $PKG_DIR/start.sh        # about 4-5 minutes (load + warm-up) until GET /health answers"
+  echo "  $PKG_DIR/start.sh        # about 3 minutes (load + warm-up) until GET /health answers"
   echo "  python3 $ENGINE_DIR/tests/reference_test.py --url http://127.0.0.1:$API_PORT --model $SERVED_NAME"
 else
   echo "Fix the FAIL lines above, then run install.sh again."

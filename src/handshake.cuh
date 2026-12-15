@@ -102,7 +102,7 @@ static const std::set<std::string>& hs_local() {
         "QE_STEP_AHEAD",
         // read by the HTTP front only (rank 0's node)
         "QE_MODEL_DIR", "QE_ENGINE", "QE_HOST", "QE_PORT", "QE_SERVED_NAME", "QE_API_KEY", "QE_MAX_QUEUE", "QE_DEFAULT_MAX_TOKENS",
-        "QE_DRAFTS", "QE_STALL_SECONDS", "QE_AUTO_SEED",
+        "QE_DRAFTS", "QE_STALL_SECONDS", "QE_AUTO_SEED", "QE_LOAD_THREADS", "QE_LOAD_PREFETCH", "QE_LOAD_SUM",
     };
     return s;
 }
@@ -125,7 +125,8 @@ static std::vector<std::pair<std::string, std::string>> hs_items(int argc, char*
         std::string a; for (int i = 4; i < argc; i++) a += std::string(i > 4 ? " " : "") + argv[i];
         S("arguments", a);
     }
-    S("QE_MTP_WEIGHTS", hs_file(getenv("QE_MTP_WEIGHTS")));  // the draft head decides the drafts, hence the rows of every step
+    S("QE_MTP_WEIGHTS", hs_file(getenv("QE_MTP_WEIGHTS")));
+    S("QE_MTP_HOT", hs_file(mtp_hot_path().c_str()));  // draft head rows (drafts only; "none" when off)  // the draft head decides the drafts, hence the rows of every step
     // exchanges and placement
     N("QE_WORLD", g_world); N("QE_NO_COMM", g_no_comm); N("QE_EXCHANGE", g_exchange);
     N("QE_RDMA", rdma_requested);  // requested; whether it is in use is agreed by rx_init
@@ -136,7 +137,7 @@ static std::vector<std::pair<std::string, std::string>> hs_items(int argc, char*
     // LM head: the lazy head exchanges its anchors (the exchange exists only when it is on)
     { char b[64]; snprintf(b, sizeof b, "%d (bits %d,%d, kmax %d, max rows %d)", (int)g_lazy_head, g_lazy_b1, g_lazy_bk, g_lazy_kmax, g_lazy_maxrows); S("QE_LAZY_HEAD", b); }
     known.insert("QE_LAZY_KMAX"); known.insert("QE_LAZY_MAXROWS"); N("QE_LAZY_CHECK", g_lazy_check); R("QE_LAZY_AB"); R("QE_FUSE_AB"); R("QE_DEPTH_THR_AB");
-    N("QE_SPARSE_SAMPLE", sparse_mode); N("QE_TRIM", trim_plan); N("QE_DEPTH_GATE", depth_mode14); F("QE_DEPTH_THR", depth_thr14);  // Codex sparse14/trim14/depth14
+    N("QE_SPARSE_SAMPLE", sparse_mode); N("QE_TRIM", trim_plan); N("QE_DEPTH_GATE", depth_mode14); F("QE_DEPTH_THR", depth_thr14);  // sparse sampler, trimmed grids, depth gate
     // sizes
     N("QE_MAX_CONTEXT", MAXLEN); N("QE_SLOTS", NSLOT); N("QE_PREFILL_CHUNK", prefill_chunk());
     N("QE_PROMPT_CACHE", g_pc_n); N("QE_PROMPT_CACHE_LEN", g_pc_len); N("QE_SHARE_PROMPT", g_share);

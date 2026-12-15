@@ -195,6 +195,26 @@ __global__ void __launch_bounds__(256) k_hc_up_mix_w(PW W, const bf16* __restric
         u[(size_t)m * H + jj] = f2b(a / HC);
     }
 }
+// Prompt chunks: the HC up projection's fp32 panel sums tmp [T][HH] (x12 panel_gemm, one slice), then per
+// output channel j the 4 stream rows: the row's escapes added in order (as x12 finish_dense), rounded to bf16
+// (as k_f2b_rows), then u = bf16(sum_s sigmoid(g_s) * xn_s / HC) in stream order (as k_hc_gate_mix).
+// Same bits, without the bf16 g buffer round trip. grid (H/256, T), 256 threads.
+__global__ void k_hc_finish_gate(PW W, const float* __restrict__ tmp, const bf16* __restrict__ low,
+                                 const bf16* __restrict__ xn, bf16* __restrict__ u) { pdl_enter();
+    const int t = blockIdx.y, j = blockIdx.x * blockDim.x + threadIdx.x;
+    float acc = 0.f;
+#pragma unroll
+    for (int q = 0; q < HC; q++) {
+        const int r = q * H + j;
+        float v = tmp[(size_t)t * HH + r];
+        for (int e = W.rp[r]; e < W.rp[r + 1]; ++e) {
+            const uint32_t es = W.es[e];
+            v = fmaf(x12_escape_value(es), b2f(low[(size_t)t * HC_R + (es >> 16)]), v);
+        }
+        acc += sigmoidf_(b2f(f2b(v))) * b2f(xn[(size_t)t * HH + q * H + j]);
+    }
+    u[(size_t)t * H + j] = f2b(acc / HC);
+}
 // Same combine from the fp32 sums (each rounded to bf16 first, as k_f2b / k_moe_final did): B[t*ldb + j],
 // shared expert sh[t*ldb + j] (null: no shared term). Saves the separate rounding kernel.
 __global__ void k_hc_combine_f(bf16* __restrict__ S, const float* __restrict__ B, int ldb, const float* __restrict__ sh,
@@ -925,6 +945,43 @@ __global__ void __launch_bounds__(256) k_q4_rows(Q4W W, const bf16* __restrict__
 #pragma unroll
     for (int m = 0; m < M; m++) { float v = warp_sum(acc[m]); if (lane == 0) y[(size_t)m * ldy + row] = v; }
 }
+// k_q4_rows over a subset of rows (QE_MTP_HOT): row r of W is output row map[r]. Same arithmetic per row.
+template <int M>
+__global__ void __launch_bounds__(256) k_q4_rows_map(Q4W W, const bf16* __restrict__ x, float* __restrict__ y, int ldy, const int* __restrict__ map) { pdl_enter();
+    int row = (blockIdx.x * blockDim.x + threadIdx.x) >> 5, lane = threadIdx.x & 31;
+    if (row >= W.rows) return;
+    const int K = W.K;
+    const uint4* q4 = reinterpret_cast<const uint4*>(W.q + (size_t)row * (K / 2));
+    const bf16* sc = W.sc + (size_t)row * (K / 32);
+    float acc[M];
+#pragma unroll
+    for (int m = 0; m < M; m++) acc[m] = 0.f;
+    for (int g = lane; g < K / 32; g += 32) {
+        uint4 qv = __ldg(q4 + g);
+        const uint32_t qw[4] = {qv.x, qv.y, qv.z, qv.w};
+        const float s = b2f(sc[g]);
+#pragma unroll
+        for (int m = 0; m < M; m++) {
+            const uint4* x4 = reinterpret_cast<const uint4*>(x + (size_t)m * H + g * 32);
+            float part = 0.f;
+#pragma unroll
+            for (int c = 0; c < 4; c++) {
+                uint4 xv = x4[c];
+                const __nv_bfloat162* xp = reinterpret_cast<const __nv_bfloat162*>(&xv);
+#pragma unroll
+                for (int j = 0; j < 4; j++) {
+                    float2 b = __bfloat1622float2(xp[j]);
+                    int n0 = (qw[c] >> (8 * j)) & 0xF, n1 = (qw[c] >> (8 * j + 4)) & 0xF;
+                    part = fmaf((float)(n0 - 8), b.x, fmaf((float)(n1 - 8), b.y, part));
+                }
+            }
+            acc[m] = fmaf(part, s, acc[m]);
+        }
+    }
+#pragma unroll
+    for (int m = 0; m < M; m++) { float v = warp_sum(acc[m]); if (lane == 0) y[(size_t)m * ldy + map[row]] = v; }
+}
+__global__ void k_fill_f(float* y, int n, float v) { pdl_enter(); int i = blockIdx.x * blockDim.x + threadIdx.x; if (i < n) y[i] = v; }
 __global__ void k_rownorm(const bf16* __restrict__ x, float* __restrict__ out) { pdl_enter();
     __shared__ float sh[32];
     float s = 0.f;

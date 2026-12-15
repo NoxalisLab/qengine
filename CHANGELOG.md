@@ -1,5 +1,60 @@
 # Changelog
 
+## v0.1.2 (2026-12-15)
+
+- Hot-vocabulary draft head, on by default (`QE_MTP_HOT`): the MTP draft head computes only the logits
+  of the 65,569 token ids of `data/mtp_hot64.txt` (the 65,536 most frequent ids of a public corpus plus
+  every special token; `tools/mtp_hot_corpus.py` and `tools/mtp_hot_list.py` rebuild it). Drafts only:
+  the target and its sampling are unchanged, so outputs are identical; about 0.25 ms less per draft.
+  `QE_MTP_HOT=0` turns it off; the list's hash is part of the start-up handshake.
+- Faster load: x12 packing on 4 host threads per matrix (`QE_LOAD_THREADS`, same packed bytes) and a
+  read-ahead of the next layers (`QE_LOAD_PREFETCH`); the per-layer n-gram (PLE) heads are copied in
+  parallel.
+- Prompt processing: NCCL transport defaults for the prompt exchanges (`NCCL_QPS=4`,
+  `NCCL_NET_CHANNELS=4` in the package), heavy expert lists of the prompt MoE GEMM split in 128-token
+  chunks, more independent work per thread in split attention, and the HC mix of prompt chunks without
+  the bf16 round trip (`QE_HC_FINISH`). Every change keeps the same bits.
+- `Dockerfile`: the image-built target ships `data/mtp_hot64.txt` next to the binary.
+
+### Measurements
+
+Development A/B against v0.1.1 on the same pair of machines, a fresh server per run, the two builds
+alternated in both orders, 0 text mismatches between the builds (median decode tok/s): French prose
+T=0 93.6 -> 96.5, French prose T=0.6 92.5 -> 95.4, English prose T=0 90.3 -> 93.6, code T=0.6
+128.9 -> 133.2; first-token latency of a 1.5k-token prompt 0.87 s (v0.1.1: 0.93 s); time from start to
+a ready `/health` about 160 s (v0.1.1: about 259 s). Exactness: 24 greedy + 24 seeded references
+identical alone and with 4 streams, with every internal check on (0 failures).
+
+Which numbers are which: the A/B above and the install-test benchmark below use different prompts and
+lengths, so their absolute rates differ; compare each with its own column. The install-test benchmark
+is always the same command (`bench/speed.py --only single,sweep --limit 3 --max-tokens 1000
+--temperatures 0,0.6 --concurrency 1,4 --sweep-requests 8`: 3 prompts per category, 1000 tokens), so
+its figures compare across releases. The README's results tables come from the 14/12 comparison with
+vLLM (`results/2026-12-14-bench/`), a third protocol.
+
+### Install test of this release
+
+Fresh install from this tree on the same two DGX Spark (driver 580.178.04, CUDA 13.0.88, NCCL 2.31.2 from
+the wheel), local checkpoint through `MODEL_DIR` (shared with the worker over NFS), `X12_CHECK=quick`,
+`DRAFT_HEAD=auto`:
+
+- `fetch.sh`: 54/54 checkpoint files verified (192 s); x12 lossless on the quick sample; shared
+  checkpoint detected; **mtp2 downloaded from huggingface.co/noxalis/qengine-mtp2**, sha256 verified,
+  copied to the worker.
+- `install.sh`: built on the head in 77 s, binary and `data/mtp_hot64.txt` copied, same binary sha256 on
+  both nodes.
+- `start.sh`: **ready after 164 s** (v0.1.1: 265 s). Rank 0 loaded in 77.4 s (checkpoint copies 24.9 s,
+  x12 packing 15.3 s on 4 threads, PLE heads 13.9 s), rank 1 in 146.1 s (checkpoint read over NFS 86.0 s);
+  warm-up 3.1 s. Handshake ok (65 settings and files, including the hot list); hot head loaded on both
+  ranks; RDMA exchange up, self-test passed.
+- `tests/reference_test.py`: **96/96 generations identical to the references**; greedy 107.0 tok/s
+  alone, 186.9 with 4 streams; seeded 105.4 and 174.5.
+- `tests/api_test.py`: all 15 checks passed.
+- `bench/speed.py` (same command as for v0.1.0 and v0.1.1; median decode tok/s, v0.1.1 in brackets):
+  French prose T=0 90.7 (88.2), T=0.6 98.5 (95.4); English prose 90.4 (88.0) / 87.7 (85.6); code
+  129.5 (128.0) / 128.1 (123.9); 4 concurrent clients 175.4 (174.5) and 165.6 (166.2) tok/s in total;
+  first-token latency median 0.19 / 0.17 s (short prompts).
+
 ## v0.1.1 (2026-12-14)
 
 - MoE fusion level 3 on by default (`QE_FUSE_MOE=3`): the shared expert's activation and down
@@ -34,7 +89,7 @@ the wheel), local checkpoint through `MODEL_DIR`, `X12_CHECK=quick`, `DRAFT_HEAD
 - `tests/api_test.py`: all 15 checks passed, including the new reasoning and `token_ids` checks.
 - `bench/speed.py` (3 prompts per category, 1000 tokens, median decode tok/s): French prose 88.2 (T=0) /
   95.4 (T=0.6), English prose 88.0 / 85.6, code 128.0 / 123.9; 4 concurrent clients 174.5 (T=0) and
-  166.2 (T=0.6) tok/s in total, first-token latency median 0.19 / 0.17 s. Same as v0.1.0 within noise.
+  166.2 (T=0.6) tok/s in total, first-token latency median 0.19 / 0.17 s. Same as v0.1.0 within noise (same command as the v0.1.0 install test).
 
 The reasoning fix above was found by this test: a first run of the same tree without it passed the
 references and the previous api_test (96/96, same speeds) but showed the reasoning in `content`.

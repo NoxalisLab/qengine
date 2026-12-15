@@ -513,7 +513,24 @@ __global__ void __launch_bounds__(256) k_attn_split(const bf16* __restrict__ q, 
     float qv[8];
 #pragma unroll
     for (int e = 0; e < 8; e++) qv[e] = b2f(q[((size_t)t * NH + h) * 256 + lane + 32 * e]);
-    for (int j = 0; j < cnt; j++) {
+    // four keys at a time: independent chains, each with the same sum order as one key alone
+    int j = 0;
+    for (; j + 4 <= cnt; j += 4) {
+        float s[4] = {0.f, 0.f, 0.f, 0.f};
+#pragma unroll
+        for (int e = 0; e < 8; e++)
+#pragma unroll
+            for (int u = 0; u < 4; u++) s[u] += qv[e] * b2f(ks[j + u][lane + 32 * e]);
+#pragma unroll
+        for (int o = 16; o; o >>= 1)
+#pragma unroll
+            for (int u = 0; u < 4; u++) s[u] += __shfl_xor_sync(0xffffffff, s[u], o);
+        if (lane == 0) {
+#pragma unroll
+            for (int u = 0; u < 4; u++) sc[warp][j + u] = s[u] * 0.0625f;
+        }
+    }
+    for (; j < cnt; j++) {
         float s = 0.f;
 #pragma unroll
         for (int e = 0; e < 8; e++) s += qv[e] * b2f(ks[j][lane + 32 * e]);
@@ -522,19 +539,29 @@ __global__ void __launch_bounds__(256) k_attn_split(const bf16* __restrict__ q, 
     }
     __syncthreads();
     // per head: piece max, probabilities, partial sums; thread d owns output dim d for every head
+    // the 8 heads interleaved; each head's chain over the keys is unchanged
     float* out = part + (((size_t)t * NH + g * 8) * ATT_MAXP + pc) * 258;
+    float mx[8], l[8], acc[8];
+#pragma unroll
     for (int w = 0; w < 8; w++) {
-        float mx = -INFINITY;
-        for (int j = 0; j < cnt; j++) mx = fmaxf(mx, sc[w][j]);
-        float l = 0.f, acc = 0.f;
-        for (int j = 0; j < cnt; j++) {
-            float p = __expf(sc[w][j] - mx);
-            l += p;
-            acc += (exact ? p : rb(p)) * b2f(vs[j][d]);  // exact: fp32 probabilities (reference measurement)
+        mx[w] = -INFINITY;
+        for (int jj = 0; jj < cnt; jj++) mx[w] = fmaxf(mx[w], sc[w][jj]);
+        l[w] = 0.f; acc[w] = 0.f;
+    }
+    for (int jj = 0; jj < cnt; jj++) {
+        const float v = b2f(vs[jj][d]);
+#pragma unroll
+        for (int w = 0; w < 8; w++) {
+            float p = __expf(sc[w][jj] - mx[w]);
+            l[w] += p;
+            acc[w] += (exact ? p : rb(p)) * v;  // exact: fp32 probabilities (reference measurement)
         }
+    }
+#pragma unroll
+    for (int w = 0; w < 8; w++) {
         float* o = out + (size_t)w * ATT_MAXP * 258;
-        o[2 + d] = acc;
-        if (d == 0) { o[0] = mx; o[1] = l; }
+        o[2 + d] = acc[w];
+        if (d == 0) { o[0] = mx[w]; o[1] = l[w]; }
     }
 }
 __global__ void __launch_bounds__(256) k_attn_combine(const float* __restrict__ part, const bf16* __restrict__ gate, int gate_tok,

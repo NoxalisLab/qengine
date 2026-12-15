@@ -21,6 +21,8 @@ Set by the package:
 | `QE_MAX_CONTEXT` | 262144 (rounded up to a multiple of 1024) | 32768 | context capacity per sequence, in tokens |
 | `QE_BATCH_ROWS` | 8 | 8 | rows (tokens being verified) per shared step when several sequences run |
 | `QE_MTP_WEIGHTS` | unset: the checkpoint's head | `DRAFT_HEAD` | safetensors file of the draft head |
+| `QE_MTP_HOT` | `data/mtp_hot64.txt` next to the binary, when present | copied by `install.sh` | hot vocabulary of the draft head: it computes only the logits of the listed token ids (one id per line; the shipped list holds the 65,536 most frequent ids of a public corpus plus every special token, built by `tools/mtp_hot_corpus.py` and `tools/mtp_hot_list.py`), every other draft logit is -inf. Drafts only: the target and its sampling are unchanged, so outputs are identical; acceptance and speed change. `0`: off; a path: another list. The list's hash is part of the handshake |
+| `NCCL_IB_QPS_PER_CONNECTION`, `NCCL_NCHANNELS_PER_NET_PEER` | NCCL's (1, 2) | 4, 4 (`NCCL_QPS`, `NCCL_NET_CHANNELS`) | NCCL transport of the prompt exchanges (send/receive of fp32 partial sums, the same sums whatever the values): 4/4 cut the exchange of an 1800-token prompt from 140 to 118 ms |
 | `QE_PREFIX_GATE` | 2 | 2 | 0: fixed draft count. 1: a greedy 4-draft chain stops when the head's own confidence falls under 0.4. 2: one active sequence drafts as long as the expected gain is positive |
 | `QE_RDMA` | 1 | 1 | direct RDMA exchange between the ranks; 0: NCCL send/receive |
 | `QE_RDMA_DEV` | first device of `NCCL_IB_HCA`, else `rocep1s0f1` | `RDMA_DEV` | RoCE device of that exchange (may differ between the nodes) |
@@ -58,6 +60,8 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 | `QE_RDMA_SELFTEST_FAIL`, `QE_RDMA_FAULT_SEQ` | unset | fault injection: that rank fails its RDMA self-test / that exchange is announced with a wrong format |
 | `QE_EXCHANGE` | 1 | 0: NCCL all-reduce instead of send/receive for two ranks |
 | `QE_PREFILL_CHUNK` | 1024 | prompt tokens per step through the tensor-core path; 8 or less: decode kernels |
+| `QE_LOAD_THREADS` | 4 | host threads packing each matrix to x12 at load (rows split in contiguous ranges; the same bytes as one thread, checked with `QE_LOAD_SUM=1`, which prints a checksum of the packed weights). Load only, per rank (1 to 16) |
+| `QE_LOAD_PREFETCH` | 1 | a helper thread reads the next two layers' tensors into the page cache while the current one is packed (overlaps disk or NFS reads with packing). Reads only, per rank; 0: off |
 | `QE_WARMUP` | 1 | before READY: both ranks synchronise, then run one untimed prompt (a full chunk and a tail) and reset the slot. The ranks wait for each other with an all-reduce barrier, so the log tells the wait for the peer from the warm-up itself. Without it the first requests after a start waited 45-70 s for rank 1 to finish setting up. Outputs unchanged; 0 turns it off |
 | `QE_PROMPT_CACHE`, `QE_PROMPT_CACHE_LEN` | 4, 4096 | prompts whose end state is kept, and their maximum length; reused only by a request with exactly the same prompt tokens |
 | `QE_SHARE_PROMPT` | 1 | a prompt equal to the one just computed starts from it |
@@ -66,7 +70,7 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 | `QE_PROMPT_PARITY_ROWS`, `QE_PARITY_ROWS` | 6, off | row counts from which experts are placed by parity, for prompts and for decode steps |
 | `QE_PROMPT_OWN` | 0 | 1: prompt experts given to the GPUs by load |
 | `QE_BALANCE` | 1 | per-step balancing of expert groups between the ranks |
-| `QE_FUSE_UP`, `QE_FUSE_NORM`, `QE_HC_W`, `QE_SPLIT_ATTN`, `QE_PDL` | 1 | kernel variants; 0 selects the previous kernel of each |
+| `QE_FUSE_UP`, `QE_FUSE_NORM`, `QE_HC_W`, `QE_HC_FINISH`, `QE_SPLIT_ATTN`, `QE_PDL` | 1 | kernel variants, same bits; 0 selects the previous kernel of each (`QE_HC_FINISH=0`: prompt chunks round the HC up projection to bf16 before the mix, as before) |
 | `QE_PDL_LINES` | unset | restrict programmatic dependent launch to source-line ranges (diagnosis) |
 | `QE_LAZY_HEAD` | 1 in `serve`, 0 in the other modes | exact LM head through a low-precision pre-pass and an anchored threshold shared by the ranks: only the tokens a selection can keep get exact logits, the same bits as the full head (4 then 6 bits; `4` / `6`: both passes at that width) |
 | `QE_LAZY_MAXROWS` | 8 | the lazy head serves target steps of at most this many rows; larger steps (several streams) take the full head. Speed only |

@@ -19,6 +19,9 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include <atomic>
+#include <thread>
+#include <sys/mman.h>
 
 #include <nccl.h>
 #include <unistd.h>
@@ -65,7 +68,7 @@ static int g_gemm_rows = 16;  // QE_GEMM_ROWS: prompt chunks above this many row
 static bool g_balance = true;
 static bool g_fuse_up = !getenv("QE_FUSE_UP") || atoi(getenv("QE_FUSE_UP")) != 0;  // HC silu + up + gate mix in one kernel
 static bool g_fuse_norm = !getenv("QE_FUSE_NORM") || atoi(getenv("QE_FUSE_NORM")) != 0;  // combine + next HC norm in one kernel  // QE_BALANCE=0: no per-step group swaps (k_balance_groups)
-// QE_TRIM=1 (default on since 14/12/2026, QE_TRIM=0 turns it off; Codex trim14): a step of one non-prompt segment launches the GDN/PLE state kernels
+// QE_TRIM=1 (default on since 14/12/2026, QE_TRIM=0 turns it off): a step of one non-prompt segment launches the GDN/PLE state kernels
 // with one grid row instead of BMAX (the other rows only returned), and with whole experts the shared SiLU
 // activation and the BF16 pack share one launch (k_shared_pack8). Same arithmetic per element.
 static bool trim_plan=(getenv("QE_TRIM") ? atoi(getenv("QE_TRIM")) : 1)!=0, trim_active=false;
@@ -204,6 +207,37 @@ static void replay(const std::vector<Segment>& segs, cudaStream_t st) {
 // ------------------------------------------------------------------------------------------------
 // Weights
 // ------------------------------------------------------------------------------------------------
+// Load-time accounting (seconds): copies out of the mapped checkpoint (page faults: disk or NFS reads),
+// x12 packing on the host, device allocation and copies. Printed once the model is loaded.
+static double g_ld_copy = 0, g_ld_pack = 0, g_ld_dev = 0, g_ld_ple = 0;
+struct LdTimer { double& acc; std::chrono::steady_clock::time_point t0 = std::chrono::steady_clock::now();
+    ~LdTimer() { acc += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(); } };
+// QE_LOAD_THREADS (default 4): host threads packing one matrix (rows split in contiguous ranges; the result,
+// escape order included, is the one of the single-threaded loop).
+static int g_load_threads = 4;
+// QE_LOAD_PREFETCH (default 1): a helper thread reads the next layers' tensors into the page cache
+// while the current layer is packed (overlaps NFS or disk reads with packing). Reads only.
+struct Prefetch {
+    std::thread t; std::atomic<int> cur{-1}; std::atomic<bool> stop{false}; double bytes = 0;
+    void start(const st::Checkpoint& ck, const std::string& P, int nl, int ahead) {
+        t = std::thread([this, &ck, P, nl, ahead] {
+            volatile uint8_t sink = 0;
+            for (int l = 0; l < nl && !stop; l++) {
+                while (!stop && cur.load() < l - ahead) std::this_thread::sleep_for(std::chrono::milliseconds(5));
+                const std::string pre = P + "layers." + std::to_string(l) + ".";
+                for (auto it = ck.all().lower_bound(pre); it != ck.all().end() && it->first.compare(0, pre.size(), pre) == 0 && !stop; ++it) {
+                    if (it->first.find("ple_embedding") != std::string::npos) continue;  // n-gram tables: only local heads, read later
+                    const uintptr_t a = (uintptr_t)it->second.data & ~(uintptr_t)4095, e = (uintptr_t)it->second.data + it->second.nbytes;
+                    madvise((void*)a, e - a, MADV_WILLNEED);
+                    for (uintptr_t q = a; q < e && !stop; q += 4096) sink += *(const volatile uint8_t*)q;
+                    bytes += (double)(e - a);
+                }
+            }
+            (void)sink;
+        });
+    }
+    void finish() { stop = true; if (t.joinable()) t.join(); }
+};
 static bf16* upload(const st::Tensor& t) {
     if (t.dtype != "BF16") { fprintf(stderr, "expected BF16\n"); exit(1); }
     void* p; CK(cudaMalloc(&p, t.nbytes)); CK(cudaMemcpy(p, t.data, t.nbytes, cudaMemcpyHostToDevice));
@@ -215,6 +249,7 @@ struct HostMat { std::vector<uint16_t> d; int64_t rows = 0, K = 0; };
 
 static HostMat host_mat(const st::Tensor& t) {
     if (t.dtype != "BF16") { fprintf(stderr, "expected BF16\n"); exit(1); }
+    LdTimer lt{g_ld_copy};
     HostMat m; m.K = t.shape.back(); m.rows = t.numel() / m.K;
     m.d.resize((size_t)m.rows * m.K); memcpy(m.d.data(), t.data, t.nbytes);
     return m;
@@ -222,6 +257,7 @@ static HostMat host_mat(const st::Tensor& t) {
 // Rows [a, a+n) of every range of the leading dimension (the tensor viewed as [rows][row_elems]).
 static HostMat host_rows(const st::Tensor& t, const std::vector<std::pair<int64_t, int64_t>>& ranges, int64_t rows) {
     if (t.dtype != "BF16") { fprintf(stderr, "expected BF16\n"); exit(1); }
+    LdTimer lt{g_ld_copy};
     int64_t row_elems = t.numel() / rows, total = 0;
     for (auto& r : ranges) total += r.second;
     HostMat m; m.K = t.shape.back(); m.rows = total * row_elems / m.K;
@@ -233,6 +269,7 @@ static HostMat host_rows(const st::Tensor& t, const std::vector<std::pair<int64_
 static HostMat host_rows(const st::Tensor& t, int64_t a, int64_t n) { return host_rows(t, {{a, n}}, t.shape[0]); }
 // Columns [c0, c0+nc) of the last dimension (all leading dimensions flattened into rows).
 static HostMat host_cols(const st::Tensor& t, int64_t c0, int64_t nc) {
+    LdTimer lt{g_ld_copy};
     int64_t K = t.shape.back(), rows = t.numel() / K;
     HostMat m; m.K = nc; m.rows = rows; m.d.resize((size_t)rows * nc);
     const uint16_t* src = (const uint16_t*)t.data;
@@ -338,31 +375,59 @@ static float* lazy_bound(const std::vector<float>& resid, const std::vector<doub
 }
 
 static size_t g_x12_escapes = 0, g_x12_weights = 0;
+static bool g_load_sum = false; static uint64_t g_load_hash = 14695981039346656037ull; static uint64_t g_ple_hash = 14695981039346656037ull;
 static PW pack(const HostMat& m) {
     if (m.K % 8 || m.K > 65535) { fprintf(stderr, "pack: unsupported K %lld\n", (long long)m.K); exit(1); }
     const size_t n = m.d.size();
-    // exponent window of 15 values holding the most weights
-    std::vector<size_t> hist(256, 0);
-    for (size_t i = 0; i < n; i++) hist[(m.d[i] >> 7) & 0xFF]++;
-    int base = 0; size_t best = 0;
-    for (int b = 0; b + 15 <= 256; b++) { size_t c = 0; for (int j = 0; j < 15; j++) c += hist[b + j]; if (c > best) { best = c; base = b; } }
     std::vector<uint8_t> sm(n), nb(n / 2, 0);
     std::vector<int> rp(m.rows + 1, 0);
     std::vector<uint32_t> es;
-    for (int64_t r = 0; r < m.rows; r++) {
-        rp[r] = (int)es.size();
-        for (int64_t c = 0; c < m.K; c++) {
-            size_t i = (size_t)r * m.K + c;
-            uint16_t v = m.d[i];
-            int e = (v >> 7) & 0xFF;
-            uint32_t code;
-            if (e >= base && e < base + 15) { code = e - base; sm[i] = (uint8_t)(((v >> 8) & 0x80) | (v & 0x7F)); }
-            else { code = 15; sm[i] = 0; if ((v & 0x7FFF) != 0) es.push_back((uint32_t)c << 16 | v); }  // +-0 needs no correction
-            nb[i / 2] |= (uint8_t)(code << (4 * (i & 1)));
+    int base = 0;
+    {
+    LdTimer lt{g_ld_pack};
+    // rows split in P contiguous ranges (K is even: a row never shares an nb byte with the next one)
+    const int P = (int)std::max<int64_t>(1, std::min<int64_t>({(int64_t)g_load_threads, m.rows, (int64_t)(n >> 20) + 1}));
+    auto range = [&](int p) { return std::make_pair(m.rows * p / P, m.rows * (p + 1) / P); };
+    auto par = [&](auto f) { std::vector<std::thread> th; for (int p = 1; p < P; p++) th.emplace_back(f, p); f(0); for (auto& x : th) x.join(); };
+    // exponent window of 15 values holding the most weights
+    std::vector<std::vector<size_t>> hp(P, std::vector<size_t>(256, 0));
+    par([&](int p) { auto [r0, r1] = range(p); auto& h = hp[p]; for (size_t i = (size_t)r0 * m.K; i < (size_t)r1 * m.K; i++) h[(m.d[i] >> 7) & 0xFF]++; });
+    std::vector<size_t> hist(256, 0);
+    for (auto& h : hp) for (int b = 0; b < 256; b++) hist[b] += h[b];
+    size_t best = 0;
+    for (int b = 0; b + 15 <= 256; b++) { size_t c = 0; for (int j = 0; j < 15; j++) c += hist[b + j]; if (c > best) { best = c; base = b; } }
+    std::vector<std::vector<uint32_t>> ep(P);
+    par([&](int p) {
+        auto [r0, r1] = range(p); auto& el = ep[p];
+        for (int64_t r = r0; r < r1; r++) {
+            rp[r] = (int)el.size();  // local offset, made global below
+            for (int64_t c = 0; c < m.K; c++) {
+                size_t i = (size_t)r * m.K + c;
+                uint16_t v = m.d[i];
+                int e = (v >> 7) & 0xFF;
+                uint32_t code;
+                if (e >= base && e < base + 15) { code = e - base; sm[i] = (uint8_t)(((v >> 8) & 0x80) | (v & 0x7F)); }
+                else { code = 15; sm[i] = 0; if ((v & 0x7FFF) != 0) el.push_back((uint32_t)c << 16 | v); }  // +-0 needs no correction
+                nb[i / 2] |= (uint8_t)(code << (4 * (i & 1)));
+            }
         }
+    });
+    size_t off = 0;
+    for (int p = 0; p < P; p++) {
+        auto [r0, r1] = range(p);
+        for (int64_t r = r0; r < r1; r++) rp[r] += (int)off;
+        es.insert(es.end(), ep[p].begin(), ep[p].end()); off += ep[p].size();
     }
     rp[m.rows] = (int)es.size();
     g_x12_escapes += es.size(); g_x12_weights += n;
+    // QE_LOAD_SUM=1: checksum of the packed bytes (to compare loads with different thread counts)
+    if (g_load_sum) {
+        auto mix = [](uint64_t h, const void* p, size_t b) { const uint8_t* q = (const uint8_t*)p; for (size_t i = 0; i < b; i++) h = (h ^ q[i]) * 1099511628211ull; return h; };
+        uint64_t h = g_load_hash; h = mix(h, sm.data(), n); h = mix(h, nb.data(), n / 2); h = mix(h, rp.data(), rp.size() * 4); h = mix(h, es.data(), es.size() * 4); h = mix(h, &base, 4);
+        g_load_hash = h;
+    }
+    }
+    LdTimer lt2{g_ld_dev};
     PW w{};
     void *a, *b, *c, *d;
     CK(cudaMalloc(&a, n)); CK(cudaMemcpy(a, sm.data(), n, cudaMemcpyHostToDevice));
@@ -408,7 +473,23 @@ struct PLEW {
     // This GPU's n-gram heads [h0, h0+NHL), resident on the device: rows of head h at dtab + hbase[h]*128.
     bf16* dtab = nullptr; int h0 = 0, NHL = 16; int64_t hbase[16] = {};
 };
-struct MTPW { PW fc_e, fc_h; bf16 *ne, *nh; LayerW L; HCW final_hc; Q4W head; };
+struct MTPW { PW fc_e, fc_h; bf16 *ne, *nh; LayerW L; HCW final_hc; Q4W head;
+    Q4W hot{}; int* hot_map = nullptr;  // QE_MTP_HOT: the head's rows of the hot vocabulary (same 4-bit values) and their local row ids
+};
+// QE_MTP_HOT (default: data/mtp_hot64.txt next to the binary, when present; QE_MTP_HOT=0 turns it off; QE_MTP_HOT=FILE
+// another list): the MTP draft head computes only the logits of the listed token ids (one id per line, the 65.6k most
+// frequent ids of a public corpus, tools/mtp_hot_list.py); every other draft logit is -inf. Drafts only: the target
+// and its sampling are unchanged, so outputs are exactly the same; only acceptance and speed change (14/12/2026: +2-3%
+// on French and English prose and on code). g_mtp_hot_on can be switched by QE_FUSE_AB (bit 3, test only).
+static std::string mtp_hot_path() {
+    if (const char* e = getenv("QE_MTP_HOT")) return (!*e || !strcmp(e, "0")) ? std::string() : std::string(e);
+    char b[4096]; const ssize_t n = readlink("/proc/self/exe", b, sizeof b - 1);
+    if (n <= 0) return std::string();
+    b[n] = 0; std::string d(b); d = d.substr(0, d.rfind('/'));
+    const std::string p = d + "/data/mtp_hot64.txt";
+    return access(p.c_str(), R_OK) == 0 ? p : std::string();
+}
+static bool g_mtp_hot_on = !mtp_hot_path().empty();
 struct Model {
     bf16* embed; PW lm_head;
     float* lm_rn = nullptr;  // per local vocabulary row: error bound of the 4-bit copy mtp.head (lazy_bound)
@@ -485,10 +566,15 @@ static Model load_model(const st::Checkpoint& ck) {
     m.embed = upload(ck.get(P + "embed_tokens.weight"));
     m.lm_head = pack(host_rows(ck.get("lm_head.weight"), (int64_t)g_rank * VL(), VL()));
     m.final_hc = load_hc(ck, P + "hyper_connection_mixer", false);
+    Prefetch pf;
+    if (!getenv("QE_LOAD_PREFETCH") || atoi(getenv("QE_LOAD_PREFETCH")) != 0) pf.start(ck, P, NL, 2);
     for (int l = 0; l < NL; l++) {
+        pf.cur = l;
         m.L[l] = load_layer(ck, P + "layers." + std::to_string(l) + ".", l % 4 == 3);
         fprintf(stderr, "\rlayer %d loaded (%.1f GB)", l, g_dev_bytes / 1e9);
     }
+    pf.finish();
+    if (pf.bytes > 0) fprintf(stderr, "rank %d: prefetched %.1f GB of layer tensors\n", g_rank, pf.bytes / 1e9);
     // MTP head: one full-attention layer (no PLE), its own final mixer, the main embedding and LM head
     m.mtp.L = load_layer(ck, "mtp.layers.0.", true);
     m.mtp.final_hc = load_hc(ck, "mtp.hyper_connection_mixer", false);
@@ -500,6 +586,18 @@ static Model load_model(const st::Checkpoint& ck) {
         const HostMat hm = host_rows(ck.get("lm_head.weight"), (int64_t)g_rank * VL(), VL());
         std::vector<float> rn;
         m.mtp.head = quant4(hm, &rn);
+        const std::string hps = mtp_hot_path();
+        if (!hps.empty()) { const char* hp = hps.c_str();
+            std::vector<int> loc; std::ifstream hf(hp); long id;
+            while (hf >> id) if (id >= (long)g_rank * VL() && id < (long)(g_rank + 1) * VL()) loc.push_back((int)(id - (long)g_rank * VL()));
+            std::sort(loc.begin(), loc.end()); loc.erase(std::unique(loc.begin(), loc.end()), loc.end());
+            if (loc.empty()) loc.push_back(0);
+            HostMat sub; sub.rows = (int64_t)loc.size(); sub.K = hm.K; sub.d.resize((size_t)sub.rows * sub.K);
+            for (size_t i = 0; i < loc.size(); i++) memcpy(&sub.d[i * sub.K], &hm.d[(size_t)loc[i] * hm.K], sub.K * 2);
+            m.mtp.hot = quant4(sub);  // per-row quantisation: the same 4-bit rows as the full copy
+            CK(cudaMalloc(&m.mtp.hot_map, loc.size() * 4)); CK(cudaMemcpy(m.mtp.hot_map, loc.data(), loc.size() * 4, cudaMemcpyHostToDevice));
+            fprintf(stderr, "rank %d: QE_MTP_HOT %s: %zu of %d local head rows\n", g_rank, hp, loc.size(), VL());
+        }
         if (g_lazy_head) {
             std::vector<double> wn(hm.rows);
             auto f = [](uint16_t b) { uint32_t u = (uint32_t)b << 16; float x; memcpy(&x, &u, 4); return x; };
@@ -531,17 +629,26 @@ static Model load_model(const st::Checkpoint& ck) {
     for (int h = e.h0; h < e.h0 + e.NHL; h++) { e.hbase[h] = rows; rows += e.sizes[h]; }
     CK(cudaMalloc(&e.dtab, (size_t)rows * 256)); g_dev_bytes += (size_t)rows * 256;
     {
+        LdTimer lt{g_ld_ple};
         const int64_t CH = 1 << 20;  // rows per staging copy (256 MB)
         std::vector<uint16_t> stage((size_t)CH * 128);
         for (int h = e.h0; h < e.h0 + e.NHL; h++)
             for (int64_t r0 = 0; r0 < e.sizes[h]; r0 += CH) {
                 int64_t n = std::min(CH, e.sizes[h] - r0);
-                for (int64_t i = 0; i < n; ) {  // contiguous runs inside one shard
-                    int64_t id = e.offs[h] + r0 + i, sh = id / e.shard_rows, off = id % e.shard_rows;
-                    int64_t run = std::min(n - i, e.shard_rows - off);
-                    memcpy(&stage[(size_t)i * 128], e.shards[sh] + off * 128, run * 256);
-                    i += run;
-                }
+                // rows split between QE_LOAD_THREADS threads (parallel reads: NFS on the worker)
+                const int P = std::max(1, g_load_threads);
+                std::vector<std::thread> th;
+                auto part = [&](int p) {
+                    for (int64_t i = n * p / P, i1 = n * (p + 1) / P; i < i1; ) {  // contiguous runs inside one shard
+                        int64_t id = e.offs[h] + r0 + i, sh = id / e.shard_rows, off = id % e.shard_rows;
+                        int64_t run = std::min(i1 - i, e.shard_rows - off);
+                        memcpy(&stage[(size_t)i * 128], e.shards[sh] + off * 128, run * 256);
+                        i += run;
+                    }
+                };
+                for (int p = 1; p < P; p++) th.emplace_back(part, p);
+                part(0); for (auto& x : th) x.join();
+                if (g_load_sum) { const uint64_t* q = (const uint64_t*)stage.data(); for (size_t i = 0; i < (size_t)n * 32; i++) g_ple_hash = (g_ple_hash ^ q[i]) * 1099511628211ull; }
                 CK(cudaMemcpy(e.dtab + (size_t)(e.hbase[h] + r0) * 128, stage.data(), n * 256, cudaMemcpyHostToDevice));
             }
         fprintf(stderr, "rank %d: PLE heads %d-%d on device (%.1f GB)\n", g_rank, e.h0, e.h0 + e.NHL - 1, rows * 256 / 1e9);
@@ -741,6 +848,8 @@ static bool g_hc_w = !getenv("QE_HC_W") || atoi(getenv("QE_HC_W")) != 0;  // k_h
 // QE_HC_FUSE_ROWS (default 16, 8 = as before): steps of up to this many rows use the fused kernel. Each row's
 // arithmetic in k_hc_up_mix_w<M> does not depend on M (its own accumulator, same order), so the bits are the same.
 static int g_hc_fuse_rows = getenv("QE_HC_FUSE_ROWS") ? std::max(8, std::min(16, atoi(getenv("QE_HC_FUSE_ROWS")))) : 16;
+// QE_HC_FINISH=0: prompt chunks round the HC up projection to bf16 g, then mix (previous path, same bits)
+static bool g_hc_finish = !getenv("QE_HC_FINISH") || atoi(getenv("QE_HC_FINISH")) != 0;
 static void hc_mix(const HCW& w, Scratch& s, int T, cudaStream_t st, bool normed = false) {
     pmark(nullptr, st);
     KTP("hc_norm");
@@ -761,8 +870,20 @@ static void hc_mix(const HCW& w, Scratch& s, int T, cudaStream_t st, bool normed
         }
     } else {
         pdl_launch(k_hc_silu, T, HC_R, 0, st, s.d, HC_DI, s.low);
-        gemv(w.up, s.low, HC_R, s.g, HH, HH, HC_R, T, st);
-        pdl_launch(k_hc_gate_mix, dim3(H / 256, T), 256, 0, st, s.g, s.xn, s.u);
+        // prompt chunks: x12_gemm would take launch_dense<128,64,64,32> with one slice here (128 row tiles);
+        // the same panels, then escapes + bf16 rounding + gate mix in one kernel (same bits)
+        if (g_hc_finish && g_big_gemm && T > 64 && T <= 1024 && w.up.K == HC_R && w.up.rows == HH) {
+            wrec(w.up.sm, (size_t)HH * HC_R); wrec(w.up.nb, (size_t)HH * HC_R / 2);
+            const size_t need = (size_t)T * HH;
+            if (need > g_gemm_tmp_n) { if (g_gemm_tmp) CK(cudaFree(g_gemm_tmp)); CK(cudaMalloc(&g_gemm_tmp, need * 4)); g_gemm_tmp_n = need; }
+            x12::panel_gemm<128, 64, 64, 32><<<dim3((HH - 1) / 64 + 1, (T - 1) / 128 + 1, 1), 128, 0, st>>>(w.up, s.low, HC_R, T, g_gemm_tmp, HH);
+            CK(cudaGetLastError());
+            k_hc_finish_gate<<<dim3(H / 256, T), 256, 0, st>>>(w.up, g_gemm_tmp, s.low, s.xn, s.u);
+            CK(cudaGetLastError());
+        } else {
+            gemv(w.up, s.low, HC_R, s.g, HH, HH, HC_R, T, st);
+            pdl_launch(k_hc_gate_mix, dim3(H / 256, T), 256, 0, st, s.g, s.xn, s.u);
+        }
     }
     pmark("hc_mix", st);
 }
@@ -1189,9 +1310,12 @@ static void mtp_layers(const Model& m, State& state, Scratch& s, int T, cudaStre
     // 4-bit head for all of them (same per-row arithmetic as k_gemv_q4); MTP state of segment b in s.S row b
     (void)hseg;
     {
-        const int blocks = (w.head.rows * 32 + 255) / 256;
+        const bool hot = g_mtp_hot_on && w.hot_map;
+        if (hot) pdl_launch(k_fill_f, (B * VL() + 255) / 256, 256, 0, st, s.logits, B * VL(), -INFINITY);
+        const int blocks = ((hot ? w.hot.rows : w.head.rows) * 32 + 255) / 256;
         switch (B) {
-#define CASE(k) case k: pdl_launch((k_q4_rows<k>), blocks, 256, 0, st, w.head, s.u, s.logits, VL()); break;
+#define CASE(k) case k: if (hot) pdl_launch((k_q4_rows_map<k>), blocks, 256, 0, st, w.hot, s.u, s.logits, VL(), (const int*)w.hot_map); \
+                        else pdl_launch((k_q4_rows<k>), blocks, 256, 0, st, w.head, s.u, s.logits, VL()); break;
             CASE(1) CASE(2) CASE(3) CASE(4) CASE(5) CASE(6) CASE(7) CASE(8)
 #undef CASE
         }
@@ -1726,6 +1850,8 @@ int main(int argc, char** argv) {
         fflush(stderr); _exit(0);
     }
     auto t0 = std::chrono::steady_clock::now();
+    if (getenv("QE_LOAD_THREADS")) g_load_threads = std::max(1, std::min(16, atoi(getenv("QE_LOAD_THREADS"))));
+    g_load_sum = getenv("QE_LOAD_SUM") && atoi(getenv("QE_LOAD_SUM")) == 1;
     st::Checkpoint ck(argv[2]);
     if (const char* mw = getenv("QE_MTP_WEIGHTS")) {  // draft head only: drafts are verified, the output is the target's
         ck.overlay(mw, "mtp.");
@@ -1737,6 +1863,8 @@ int main(int argc, char** argv) {
     fuse_check_alloc();
     CK(cudaDeviceSynchronize());
     fprintf(stderr, "rank %d: x12 packed %.2f G weights, %zu escapes (%.4f %%)\n", g_rank, g_x12_weights / 1e9, g_x12_escapes, 100.0 * g_x12_escapes / std::max<size_t>(g_x12_weights, 1));
+    fprintf(stderr, "rank %d: load: copies from the checkpoint %.1f s, x12 packing %.1f s (%d threads), device copies %.1f s, PLE heads %.1f s\n", g_rank, g_ld_copy, g_ld_pack, g_load_threads, g_ld_dev, g_ld_ple);
+    if (g_load_sum) fprintf(stderr, "rank %d: packed weights checksum %016llx, PLE heads %016llx\n", g_rank, (unsigned long long)g_load_hash, (unsigned long long)g_ple_hash);
     fprintf(stderr, "rank %d: loaded in %.1f s, %.1f GB on device\n", g_rank,
             std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count(), g_dev_bytes / 1e9);
     cudaStream_t st; CK(cudaStreamCreate(&st));

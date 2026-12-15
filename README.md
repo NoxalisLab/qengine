@@ -17,7 +17,7 @@ RDMA), and serves an OpenAI-compatible HTTP API.
 - **Reproducible by default.** A sampled request without a seed gets one derived from the request
   (`QE_AUTO_SEED=1`), so the same request gives the same answer; the seed used is returned.
 
-Status: v0.1.1 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
+Status: v0.1.2 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
 by a third party. Every figure below carries its conditions.
 
 ## Results (14 December 2026, same day, same machines, one engine at a time)
@@ -54,9 +54,10 @@ against 144.1 s, **MCP Forge: vLLM faster**, 104.3 s against 119.9 s.
 
 ### Honest limits
 
-- **Cold start.** Loading takes about 170 s (weights are repacked to x12), then the start-up warm-up
-  (`QE_WARMUP=1`, default) adds about 45-70 s before the service reports ready: both ranks wait for each
-  other and run one untimed prompt. Without it (`QE_WARMUP=0`, or the build measured on 14/12) the first
+- **Cold start.** About 165 s from `start.sh` to a ready `/health` in the v0.1.2 install test (v0.1.1:
+  about 265 s): the weights are repacked to x12 at load (rank 0 loaded in 77 s from its local disk, rank 1
+  in 146 s with the checkpoint read over NFS), then the start-up warm-up (`QE_WARMUP=1`, default) makes
+  both ranks wait for each other and run one untimed prompt (3 s). Without it (`QE_WARMUP=0`, or the build measured on 14/12) the first
   burst of long requests after a start stalled for 50-80 s (first-token latency 45-65 s); with it, the
   first-burst first-token latency fell from 66.6 s to 3.2 s (median) in our validation. vLLM has no such
   stall (1.3-2.1 s).
@@ -72,8 +73,8 @@ against 144.1 s, **MCP Forge: vLLM faster**, 104.3 s against 119.9 s.
   (`sm_121a`) only, exactly two machines. The single-node mode (`QE_WORLD=1`) exists but is not
   packaged or tested.
 - The 14/12 figures were measured on the `integration` build. The releases add the fused MoE kernels
-  (level 3 since v0.1.1), the sparse sampler and the start-up warm-up (on by default); their own
-  install-test figures are in [CHANGELOG.md](CHANGELOG.md).
+  (level 3 since v0.1.1), the sparse sampler, the start-up warm-up and the hot-vocabulary draft head
+  (v0.1.2), all on by default; their own install-test figures are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -96,7 +97,7 @@ On the head node:
 git clone https://github.com/NoxalisLab/qengine && cd qengine
 cp package/qengine.conf.example package/qengine.conf && $EDITOR package/qengine.conf   # replace every CHANGE_ME
 package/install.sh       # checks, model + mtp2 download and verification, copy to the worker, build on both nodes
-package/start.sh         # starts both ranks; returns when GET /health answers (about 4-5 minutes: load + warm-up)
+package/start.sh         # starts both ranks; returns when GET /health answers (about 3 minutes: load + warm-up)
 python3 tests/reference_test.py --url http://127.0.0.1:8010   # 24 greedy + 24 seeded outputs vs references
 ```
 
@@ -171,6 +172,7 @@ commented there) holds the site values; the scripts turn them into the engine's 
 | `CTRL_PORT` | 18600 | TCP control connection between the ranks |
 | `SLOTS`, `MAX_CONTEXT`, `DRAFTS`, `BATCH_ROWS` | 4, 32768, 4, 8 | sequences at once, context per sequence, drafts per step, rows per shared step |
 | `PREFIX_GATE`, `RDMA`, `MOE_WHOLE` | 2, 1, 1 | draft gate mode, direct RDMA exchange, whole-expert placement |
+| `NCCL_QPS`, `NCCL_NET_CHANNELS` | 4, 4 | NCCL queue pairs per connection and channels per peer for the prompt exchanges (NCCL's own defaults: 1, 2) |
 | `EXTRA_ENV` | empty | any other engine variable, `K=V K=V`, applied to both ranks |
 
 Every engine and HTTP-front variable (`QE_*`), with its default and meaning, is documented in
@@ -180,8 +182,10 @@ Every engine and HTTP-front variable (`QE_*`), with its default and meaning, is 
 |---|---|---|
 | `QE_AUTO_SEED` | 1 | sampled request without `seed`: seed derived from the request (same request, same output); 0: random |
 | `QE_DRAFTS` | 4 | drafts per step when the request names none (1-7) |
-| `QE_WARMUP` | 1 | warm-up before READY (about 45-70 s more at start-up; removes the cold-start stall of the first requests); 0 disables |
+| `QE_WARMUP` | 1 | warm-up before READY (the ranks wait for each other, then one untimed prompt of about 3 s; removes the cold-start stall of the first requests); 0 disables |
 | `QE_STEP_AHEAD` | 1 | rank 0 sends the next step's control line during the current step |
+| `QE_MTP_HOT` | `data/mtp_hot64.txt` | hot vocabulary of the draft head (65.5k token ids): faster drafts, same outputs; 0 disables |
+| `QE_LOAD_THREADS`, `QE_LOAD_PREFETCH` | 4, 1 | parallel x12 packing and read-ahead at load (same packed bytes) |
 | `QE_LAZY_HEAD` | 1 (serve) | exact LM head through a low-precision pre-pass and a proven error bound |
 | `QE_SPARSE_SAMPLE`, `QE_TRIM`, `QE_DEPTH_GATE`, `QE_FUSE_MOE` | 1, 1, 1, 3 | sparse sampler, trimmed grids, depth gate, fused MoE kernels (same outputs; 0 turns each off) |
 | `QE_MAX_QUEUE`, `QE_DEFAULT_MAX_TOKENS`, `QE_STALL_SECONDS` | 64, 4096, 600 | HTTP front limits |
@@ -288,7 +292,8 @@ comparison are in [`results/2026-12-14-bench/scripts/`](results/2026-12-14-bench
 | `src/` | the engine: `engine.cu` (single translation unit: loading, tensor-parallel split, forward pass, CUDA graphs, modes `serve`, `score`, `dump`, `generate`, `bench`), kernels (`kernels.cuh`, `blocks.cuh`, `gemm_x12.cuh`, `fuse1.cuh`), sampling (`sampling.cuh`, `sparse14.cuh`, `depth14.cuh`), serving loop (`serve.cuh`), RDMA exchange (`rdma.cuh`, `whole.cuh`), start-up handshake and watchdog |
 | `server/` | OpenAI-compatible HTTP front (starts rank 0 as a child process) |
 | `package/` | configuration template, `install.sh`, `fetch.sh`, `start.sh`, `stop.sh`, `status.sh`, runtime image, systemd unit |
-| `tools/verify_model.py` | checkpoint sha256 verification and x12 losslessness check |
+| `tools/` | `verify_model.py` (checkpoint sha256 verification and x12 losslessness check), `mtp_hot_corpus.py` and `mtp_hot_list.py` (how `data/mtp_hot64.txt` was built) |
+| `data/` | `mtp_hot64.txt`: the draft head's hot vocabulary, one token id per line |
 | `tests/` | `reference_test.py` and its references, `api_test.py`, `exactness_test.py`, `seeded_test.py`, `sampler_test.py`, `test_sparse.cu` |
 | `bench/` | speed benchmark, four-agent build, output captures, fidelity pipeline, distribution tests |
 | `results/` | the 14/12 benchmark (raw data, summaries, scripts) and the 13/12 fidelity measurement |

@@ -80,6 +80,11 @@ BATCH_ROWS=8
 PREFIX_GATE=2
 RDMA=1
 MOE_WHOLE=1
+# NCCL transport for the prompt exchanges (send/recv of fp32 partial sums, same sums whatever the values):
+# queue pairs per connection and channels per peer. 4/4 cut the prompt exchange from 140 to 118 ms per
+# 1800-token prompt (NCCL defaults: 1 and 2). Both ranks get the same values.
+NCCL_QPS=4
+NCCL_NET_CHANNELS=4
 # Extra engine variables for both ranks, space-separated K=V (see the README for the full list).
 EXTRA_ENV=
 

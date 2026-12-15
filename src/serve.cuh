@@ -241,7 +241,7 @@ static void lazy_schedule() {
     depth_mode14=(v==6||v==7)?v:0; trim_plan=v==5||depth_mode14!=0; sparse_mode=trim_plan?3:(v==3||v==4?v:0); g_lazy_on = v != 0; g_lazy_fault = v == 2 ? 0.02f : 1.f;
 }
 // QE_FUSE_AB="8x0,8x2,..." and QE_DEPTH_THR_AB="8x2.5,8x1.5,..." (test only, same counting as QE_LAZY_AB): per admitted
-// request, QE_FUSE_MOE = v & 3 and QE_GRAPH_RX = (v >> 2) & 1, or the depth-gate threshold. A change of the fusion
+// request, QE_FUSE_MOE = v & 3, QE_GRAPH_RX = (v >> 2) & 1 and the QE_MTP_HOT head = (v >> 3) & 1, or the depth-gate threshold. A change of the fusion
 // value waits for the device, drops every captured graph (target and MTP) and recaptures on the next step.
 static void ab_plan_step(const char* var, std::vector<std::pair<long, double>>& plan, bool& init, long& count, double& v) {
     if (!init) {
@@ -256,13 +256,13 @@ static void fuse_schedule() {
     static std::vector<std::pair<long, double>> pf, pd; static bool inf = false, ind = false; static long cf = 0, cd = 0;
     double v = -1; ab_plan_step("QE_FUSE_AB", pf, inf, cf, v);
     if (v >= 0) {
-        const int fm = (int)v & 3; const bool rx = ((int)v >> 2) & 1;
-        if (fm != g_fuse_moe || rx != g_inline_rx) {
+        const int fm = (int)v & 3; const bool rx = ((int)v >> 2) & 1, hot = ((int)v >> 3) & 1;
+        if (fm != g_fuse_moe || rx != g_inline_rx || hot != g_mtp_hot_on) {
             CK(cudaDeviceSynchronize());
             for (auto& gl : g_graph) for (auto& g : gl) { for (auto& x : g) CK(cudaGraphExecDestroy(x.exec)); g.clear(); }
             for (auto& kv : g_mtp_graph) for (auto& x : kv.second) CK(cudaGraphExecDestroy(x.exec));
             g_mtp_graph.clear();
-            g_fuse_moe = fm; g_inline_rx = rx;
+            g_fuse_moe = fm; g_inline_rx = rx; g_mtp_hot_on = hot && g_model->mtp.hot_map;
         }
     }
     double t = -1; ab_plan_step("QE_DEPTH_THR_AB", pd, ind, cd, t);
