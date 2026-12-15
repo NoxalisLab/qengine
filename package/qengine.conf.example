@@ -85,6 +85,12 @@ MOE_WHOLE=1
 # 1800-token prompt (NCCL defaults: 1 and 2). Both ranks get the same values.
 NCCL_QPS=4
 NCCL_NET_CHANNELS=4
+# Prompt-lookup (n-gram) drafts (QE_NGRAM): 1 = on. With one active request, a continuation copied from an
+# earlier occurrence in the prompt or the output replaces the draft head's chain when it is expected to
+# gain more. Exact (ordinary drafts under the same verification): outputs unchanged, speed only. Measured
+# +21 % (T=0) and +26 % (T=0.6) on requests that copy most of the prompt back (code edits), but 0.5-1.4 %
+# slower on prose, code and quotes, so it is off by default.
+NGRAM=0
 # Extra engine variables for both ranks, space-separated K=V (see the README for the full list).
 EXTRA_ENV=
 

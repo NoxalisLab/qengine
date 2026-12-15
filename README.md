@@ -13,11 +13,13 @@ RDMA), and serves an OpenAI-compatible HTTP API.
   model verifies them. Drafting never changes the output: greedy outputs are identical with any number of
   drafts and any load, and a sampled output is fixed by its seed whatever the drafts and the load. The
   published speeds use **mtp2**, a draft head we retrained for this engine (downloaded by the installer from
-  Hugging Face, [noxalis/qengine-mtp2](https://huggingface.co/noxalis/qengine-mtp2)).
+  Hugging Face, [noxalis/qengine-mtp2](https://huggingface.co/noxalis/qengine-mtp2)). Optional prompt-lookup
+  drafts (`NGRAM=1`) copy continuations from earlier text: faster on answers that repeat the prompt (code
+  edits), off by default; same verification, same outputs.
 - **Reproducible by default.** A sampled request without a seed gets one derived from the request
   (`QE_AUTO_SEED=1`), so the same request gives the same answer; the seed used is returned.
 
-Status: v0.1.2 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
+Status: v0.1.3 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
 by a third party. Every figure below carries its conditions.
 
 ## Results (14 December 2026, same day, same machines, one engine at a time)
@@ -54,9 +56,9 @@ against 144.1 s, **MCP Forge: vLLM faster**, 104.3 s against 119.9 s.
 
 ### Honest limits
 
-- **Cold start.** About 165 s from `start.sh` to a ready `/health` in the v0.1.2 install test (v0.1.1:
-  about 265 s): the weights are repacked to x12 at load (rank 0 loaded in 77 s from its local disk, rank 1
-  in 146 s with the checkpoint read over NFS), then the start-up warm-up (`QE_WARMUP=1`, default) makes
+- **Cold start.** About 150-170 s from `start.sh` to a ready `/health` in the v0.1.3 install test (149 and
+  170 s; v0.1.2: 164 s, v0.1.1: about 265 s): the weights are repacked to x12 at load (rank 0 loaded in
+  68-84 s from its local disk, rank 1 in 131-151 s with the checkpoint read over NFS), then the start-up warm-up (`QE_WARMUP=1`, default) makes
   both ranks wait for each other and run one untimed prompt (3 s). Without it (`QE_WARMUP=0`, or the build measured on 14/12) the first
   burst of long requests after a start stalled for 50-80 s (first-token latency 45-65 s); with it, the
   first-burst first-token latency fell from 66.6 s to 3.2 s (median) in our validation. vLLM has no such
@@ -73,8 +75,9 @@ against 144.1 s, **MCP Forge: vLLM faster**, 104.3 s against 119.9 s.
   (`sm_121a`) only, exactly two machines. The single-node mode (`QE_WORLD=1`) exists but is not
   packaged or tested.
 - The 14/12 figures were measured on the `integration` build. The releases add the fused MoE kernels
-  (level 3 since v0.1.1), the sparse sampler, the start-up warm-up and the hot-vocabulary draft head
-  (v0.1.2), all on by default; their own install-test figures are in [CHANGELOG.md](CHANGELOG.md).
+  (level 3 since v0.1.1), the sparse sampler, the start-up warm-up, the hot-vocabulary draft head
+  (v0.1.2) and faster prompt kernels for the GDN layers (v0.1.3), all on by default, and the opt-in
+  prompt-lookup drafts (v0.1.3); their own install-test figures are in [CHANGELOG.md](CHANGELOG.md).
 
 ## Requirements
 
@@ -173,6 +176,7 @@ commented there) holds the site values; the scripts turn them into the engine's 
 | `SLOTS`, `MAX_CONTEXT`, `DRAFTS`, `BATCH_ROWS` | 4, 32768, 4, 8 | sequences at once, context per sequence, drafts per step, rows per shared step |
 | `PREFIX_GATE`, `RDMA`, `MOE_WHOLE` | 2, 1, 1 | draft gate mode, direct RDMA exchange, whole-expert placement |
 | `NCCL_QPS`, `NCCL_NET_CHANNELS` | 4, 4 | NCCL queue pairs per connection and channels per peer for the prompt exchanges (NCCL's own defaults: 1, 2) |
+| `NGRAM` | 0 | 1: prompt-lookup (n-gram) drafts (`QE_NGRAM`): faster when the answer copies long parts of the prompt, slightly slower otherwise; outputs unchanged |
 | `EXTRA_ENV` | empty | any other engine variable, `K=V K=V`, applied to both ranks |
 
 Every engine and HTTP-front variable (`QE_*`), with its default and meaning, is documented in
@@ -185,6 +189,8 @@ Every engine and HTTP-front variable (`QE_*`), with its default and meaning, is 
 | `QE_WARMUP` | 1 | warm-up before READY (the ranks wait for each other, then one untimed prompt of about 3 s; removes the cold-start stall of the first requests); 0 disables |
 | `QE_STEP_AHEAD` | 1 | rank 0 sends the next step's control line during the current step |
 | `QE_MTP_HOT` | `data/mtp_hot64.txt` | hot vocabulary of the draft head (65.5k token ids): faster drafts, same outputs; 0 disables |
+| `QE_NGRAM` | 0 (package: `NGRAM`) | 1: prompt-lookup drafts while one request is active (same verification, same outputs) |
+| `QE_GDN_PREP`, `QE_GEMM_F2B` | 1, 1 | faster prompt kernels for the GDN layers and the bf16-output GEMMs (same bits; 0 selects the previous ones) |
 | `QE_LOAD_THREADS`, `QE_LOAD_PREFETCH` | 4, 1 | parallel x12 packing and read-ahead at load (same packed bytes) |
 | `QE_LAZY_HEAD` | 1 (serve) | exact LM head through a low-precision pre-pass and a proven error bound |
 | `QE_SPARSE_SAMPLE`, `QE_TRIM`, `QE_DEPTH_GATE`, `QE_FUSE_MOE` | 1, 1, 1, 3 | sparse sampler, trimmed grids, depth gate, fused MoE kernels (same outputs; 0 turns each off) |

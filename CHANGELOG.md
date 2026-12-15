@@ -1,5 +1,83 @@
 # Changelog
 
+## v0.1.3 (2026-12-15)
+
+- Prompt processing of the GDN layers rescheduled (`QE_GDN_PREP`, on by default): the causal conv of a
+  prompt chunk runs in 16-token tiles of each channel in parallel, the normalised q/k of each key head and
+  the alpha/beta gates of each value head are computed once per row, and the state update of token t and
+  the decay of token t+1 run as one loop (two independent fma chains, each in the same order as before).
+  Same expressions, same order of operations, so the same bits; decode steps keep their kernels.
+- bf16-output prompt GEMMs add each row's x12 escapes and round to bf16 in one pass (`QE_GEMM_F2B`, on by
+  default; same bits). `QE_GDN_PREP=0` / `QE_GEMM_F2B=0` select the previous kernels.
+- Prompt-lookup (n-gram) drafts, **opt-in** (`NGRAM=1` in `qengine.conf`, engine variable `QE_NGRAM`;
+  tuning `QE_NGRAM_MIN`, `QE_NGRAM_MAXM`, `QE_NGRAM_WIN`, `QE_NGRAM_K`, `QE_NGRAM_COST`). While one
+  request is active, the longest suffix of the sequence that occurred earlier in the prompt or the output
+  gives a candidate continuation; it replaces the draft head's chain when its first token is the head's
+  own first draft and its expected gain is higher. These are ordinary drafts under the same verification:
+  outputs are unchanged (greedy and seeded), only speed changes. Off by default because it is slightly
+  slower on requests that do not copy their prompt (see the measurements). The settings are part of the
+  start-up handshake.
+- Package: new `NGRAM` setting (0 or 1, default 0), passed to both ranks as `QE_NGRAM`.
+
+### Measurements
+
+Development A/B against v0.1.2 on the same pair of machines, one stream, a fresh server per run, the
+builds alternated in both orders (v0.1.2, v0.1.3, v0.1.3 + `QE_NGRAM=1`, the same reversed), medians of
+the per-request decode rates (6 prompts of 500 tokens per prose/code category, 4 per edit/quote
+category), tok/s:
+
+| Build | FR T=0 | FR T=0.6 | EN T=0 | code T=0.6 | edit T=0 | edit T=0.6 | quote T=0 |
+|---|---|---|---|---|---|---|---|
+| v0.1.2 | 93.5 | 92.5 | 90.9 | 119.2 | 157.6 | 151.5 | 112.0 |
+| v0.1.3 | 93.7 | 92.5 | 91.0 | 119.1 | 157.9 | 151.6 | 112.2 |
+| v0.1.3, `NGRAM=1` | 93.7 | 92.1 (-0.4 %) | 91.3 | 119.3 | **192.6 (+22.2 %)** | **191.5 (+26.4 %)** | 111.1 (-0.9 %) |
+
+edit: a 3-7 kB Python file in the prompt and the complete modified file asked back (2200 tokens);
+quote: a 7000-character technical section summarised with verbatim quotes (700 tokens). 0 text
+mismatches between the three configurations. Decode speed is unchanged by the new prompt kernels; the
+n-gram drafts gain on edits and lose up to about 1 % elsewhere (up to 1.4 % in earlier runs), which is why
+they are not a default.
+
+First-token latency (same prompts in every run, medians of 6, fresh server, both orders): ~2,030-token
+prompts 1.232 s -> 1.215 s (-1.4 %), ~5,410-token prompts 3.566 s -> 3.510 s (-1.6 %).
+
+Exactness: offline prompt-path dumps (11 sequences, 18,165 rows up to 7,637 tokens, chunks of 1024 and
+512 tokens): hidden states and top-20 logits bit-identical to v0.1.2. Served, with every internal check
+on (`QE_LAZY_CHECK=1 QE_FUSE_CHECK=1 QE_SPARSE_SAMPLE=2`), with `QE_NGRAM=0` and with `QE_NGRAM=1`: 24
+greedy + 24 seeded references identical alone and with 4 streams, `tests/reference_test.py --streams
+1,4` 96/96, 0 check failures.
+
+The install-test benchmark below is the same command as for the earlier releases (see v0.1.2 for which
+numbers compare with which).
+
+### Install test of this release
+
+Fresh install from this tree on the same two DGX Spark (driver 580.178.04, CUDA 13.0.88, NCCL 2.31.2 from
+the wheel), local checkpoint through `MODEL_DIR` (shared with the worker over NFS), `X12_CHECK=quick`,
+`DRAFT_HEAD=auto`:
+
+- `fetch.sh`: 54/54 checkpoint files verified (175 s); x12 lossless on the quick sample (24 matrices,
+  3.84 G weights, 0.0176 % escapes); shared checkpoint detected; **mtp2 downloaded from
+  huggingface.co/noxalis/qengine-mtp2**, sha256 verified, copied to the worker.
+- `install.sh` (464 s including `fetch.sh`): built on the head in 78 s, binary and `data/mtp_hot64.txt`
+  copied, same binary sha256 on both nodes.
+- `start.sh`: **ready after 149 s** (v0.1.2: 164 s; the second start below: 170 s). Rank 0 loaded in
+  67.5 s, rank 1 in 131.0 s (checkpoint read over NFS); warm-up 2.1 s. Handshake ok (71 settings and
+  files, including the hot list and the `QE_NGRAM` settings); hot head loaded on both ranks; RDMA exchange
+  up, self-test passed.
+- `tests/reference_test.py`: **96/96 generations identical to the references**; greedy 107.7 tok/s
+  alone, 187.6 with 4 streams; seeded 106.4 and 176.4.
+- `tests/api_test.py`: all 15 checks passed.
+- `bench/speed.py` (same command as for the earlier releases; median decode tok/s, v0.1.2 in brackets):
+  French prose T=0 91.3 (90.7), T=0.6 99.3 (98.5); English prose 91.2 (90.4) / 88.0 (87.7); code
+  130.5 (129.5) / 129.2 (128.1); 4 concurrent clients 176.6 (175.4) and 166.5 (165.6) tok/s in total;
+  first-token latency median 0.18 / 0.17 s (short prompts). These differences are within the run-to-run
+  spread of this benchmark (3 prompts per category).
+- Second start with `NGRAM=1` in `qengine.conf`: ready after 170 s, handshake ok on both ranks;
+  `tests/reference_test.py` 96/96 identical (greedy 107.1 / 187.0 tok/s, seeded 105.4 / 175.3),
+  `tests/api_test.py` 15/15; edit requests (the edit prompts of the A/B above) 191.7 tok/s at T=0 and
+  191.0 at T=0.6, French prose T=0 91.9 (4 prompts).
+
 ## v0.1.2 (2026-12-15)
 
 - Hot-vocabulary draft head, on by default (`QE_MTP_HOT`): the MTP draft head computes only the logits

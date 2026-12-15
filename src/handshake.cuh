@@ -146,6 +146,8 @@ static std::vector<std::pair<std::string, std::string>> hs_items(int argc, char*
     N("QE_BATCH_ROWS", g_batch_rows); N("QE_SAMPLED_DRAFTS", g_qdraft);
     N("QE_PREFIX_GATE", gate_mode); F("QE_GATE_CONT", gate_cont); F("QE_GATE_KEEP", gate_keep); N("QE_GATE_KMAX", gate_kmax); N("QE_GATE_SAMPLED", gate_sampled);
     N("QE_COUPLED_DRAFTS", g_coupled);
+    N("QE_NGRAM", g_ngram); N("QE_NGRAM_MIN", g_ng_min); N("QE_NGRAM_MAXM", g_ng_maxm); N("QE_NGRAM_K", g_ng_k); N("QE_NGRAM_WIN", g_ng_win);
+    { char b[96]; snprintf(b, sizeof b, "%.17g,%.17g,%.17g", g_ng_c0, g_ng_c1, g_ng_link); S("QE_NGRAM_COST", b); }
     // draft allocation between the sequences of a shared step (host decisions taken by each rank)
     N("QE_ALLOC", g_alloc); F("QE_BGATE_CONT", g_bg_cont); F("QE_BGATE_KEEP", g_bg_keep); N("QE_ALLOC_ROWS", g_alloc_rows);
     { char b[40]; snprintf(b, sizeof b, "%.17g", g_chain_cost); S("QE_CHAIN_COST", b); } R("QE_STEP_COST");

@@ -27,6 +27,7 @@ Set by the package:
 | `QE_RDMA` | 1 | 1 | direct RDMA exchange between the ranks; 0: NCCL send/receive |
 | `QE_RDMA_DEV` | first device of `NCCL_IB_HCA`, else `rocep1s0f1` | `RDMA_DEV` | RoCE device of that exchange (may differ between the nodes) |
 | `QE_MOE_WHOLE` | 1 | 1 | steps of 2 to 5 rows: each routed expert is computed by one rank (needs `QE_RDMA=1`) |
+| `QE_NGRAM` | 0 | 0 (`NGRAM`) | 1: prompt-lookup (n-gram) drafts while one sequence is active. After the draft head's first pass of a step, the longest suffix of the sequence (prompt and generated tokens) that occurred earlier gives a candidate continuation, the tokens that followed its most recent occurrence; it replaces the head's chain when its first token is the head's own first draft and its expected gain is higher. Ordinary drafts under the same verification: outputs are unchanged, only speed changes. Faster when the answer copies long parts of the prompt (code edits: +21 % at T=0, +26 % at T=0.6 in our measurements), about 0.5-1.4 % slower on other requests, hence off by default. Part of the handshake |
 | `QE_DRAFTS` (front) | 4 | 4 | drafts per step when a request names none (1 to 7) |
 | `QE_MODEL_DIR` (front) | required | `/model` | checkpoint directory |
 | `QE_ENGINE` (front) | `qengine` beside the front, then `PATH` | `/se/qengine` | engine binary |
@@ -48,6 +49,8 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 |---|---|---|
 | `QE_NCCL_ID` | unset | file through which rank 0 hands the NCCL id to rank 1; unset: over the control connection |
 | `QE_GATE_CONT`, `QE_GATE_KEEP`, `QE_GATE_KMAX` | 0.4, 0.25, 7 | gate mode 2: continue drafting while the chain's confidence is at least CONT, do not verify a draft under KEEP, at most KMAX drafts |
+| `QE_NGRAM_MIN`, `QE_NGRAM_MAXM`, `QE_NGRAM_WIN` | 3, 16, 16384 | with `QE_NGRAM=1`: shortest and longest suffix looked up, and how many of the last tokens are searched |
+| `QE_NGRAM_K`, `QE_NGRAM_COST` | 7, `16.5,2.15,1.04` | with `QE_NGRAM=1`: longest n-gram continuation, and the step cost model in ms (fixed part, per draft row, per chained head pass) from which its length is chosen with the request's measured n-gram acceptance |
 | `QE_GATE_SAMPLED` | 0 | 1: gate mode 2 also for sampled requests (measured slower) |
 | `QE_ADAPTIVE` | 1 | choose the draft count per step from the measured acceptance |
 | `QE_KCOST` | `19.5,4.6` | cost model of a step in ms (fixed part, per draft row) used by that choice |
@@ -71,6 +74,7 @@ Other engine variables (put them in `EXTRA_ENV`; they apply to both ranks):
 | `QE_PROMPT_OWN` | 0 | 1: prompt experts given to the GPUs by load |
 | `QE_BALANCE` | 1 | per-step balancing of expert groups between the ranks |
 | `QE_FUSE_UP`, `QE_FUSE_NORM`, `QE_HC_W`, `QE_HC_FINISH`, `QE_SPLIT_ATTN`, `QE_PDL` | 1 | kernel variants, same bits; 0 selects the previous kernel of each (`QE_HC_FINISH=0`: prompt chunks round the HC up projection to bf16 before the mix, as before) |
+| `QE_GDN_PREP`, `QE_GEMM_F2B` | 1 | prompt-chunk kernels, same bits: `QE_GDN_PREP` runs the GDN causal conv in 16-token tiles, prepares the normalised q/k and the alpha/beta gates once per row and fuses the two loops of the recurrence (same expressions, same order of operations); `QE_GEMM_F2B` makes the bf16-output prompt GEMMs add each row's x12 escapes and round to bf16 in one pass. Decode steps keep their kernels. 0 selects the previous kernels |
 | `QE_PDL_LINES` | unset | restrict programmatic dependent launch to source-line ranges (diagnosis) |
 | `QE_LAZY_HEAD` | 1 in `serve`, 0 in the other modes | exact LM head through a low-precision pre-pass and an anchored threshold shared by the ranks: only the tokens a selection can keep get exact logits, the same bits as the full head (4 then 6 bits; `4` / `6`: both passes at that width) |
 | `QE_LAZY_MAXROWS` | 8 | the lazy head serves target steps of at most this many rows; larger steps (several streams) take the full head. Speed only |

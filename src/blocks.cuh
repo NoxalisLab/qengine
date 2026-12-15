@@ -742,6 +742,153 @@ __global__ void __launch_bounds__(32) k_gdn_recurrent(const bf16* __restrict__ x
     for (int i = 0; i < 128; i++) st[i * 128] = S[i];
 }
 
+// ---- Prompt chunks (no snapshots): the same arithmetic as k_gdn_conv / k_gdn_recurrent, scheduled differently.
+// Conv: each thread computes GDN_CT consecutive tokens of one channel; the tiles run in parallel (each output only
+// reads its 3 previous inputs). The block row with t0 = 0 reads the old history and writes the new one.
+// grid (ceil(C/256), ceil(Tmax/GDN_CT), BMAX).
+constexpr int GDN_CT = 16;
+__global__ void k_gdn_conv_tiled(const bf16* __restrict__ qkv, bf16* __restrict__ conv_state, const bf16* __restrict__ w,
+                                 bf16* __restrict__ out, int GDN_CH, int ldin, const int* __restrict__ seg) { pdl_enter();
+    const int c = blockIdx.x * blockDim.x + threadIdx.x;
+    const int b = blockIdx.z, r0 = seg[3 * b], T = seg[3 * b + 1], sl = seg[3 * b + 2];
+    const int t0 = blockIdx.y * GDN_CT;
+    if (c >= GDN_CH || t0 >= T) return;
+    conv_state += (size_t)sl * 3 * GDN_CH;
+    qkv += (size_t)r0 * ldin; out += (size_t)r0 * GDN_CH;
+    float hist[3];
+#pragma unroll
+    for (int i = 0; i < 3; i++) { const int j = t0 - 3 + i; hist[i] = j >= 0 ? b2f(qkv[(size_t)j * ldin + c]) : b2f(conv_state[(j + 3) * GDN_CH + c]); }
+    const float w0 = b2f(w[c * 4 + 0]), w1 = b2f(w[c * 4 + 1]), w2 = b2f(w[c * 4 + 2]), w3 = b2f(w[c * 4 + 3]);
+    const int t1 = min(t0 + GDN_CT, T);
+    for (int t = t0; t < t1; t++) {
+        float x = b2f(qkv[(size_t)t * ldin + c]);
+        float acc = rb(w0 * hist[0]);
+        acc += rb(w1 * hist[1]);
+        acc += rb(w2 * hist[2]);
+        acc += rb(w3 * x);
+        out[(size_t)t * GDN_CH + c] = f2b(siluf_(acc));
+        hist[0] = hist[1]; hist[1] = hist[2]; hist[2] = x;
+    }
+    if (t0 == 0) {  // history after the T tokens: inputs T-3 .. T-1 (older entries of the old history if T < 3)
+        bf16 nh[3];
+#pragma unroll
+        for (int i = 0; i < 3; i++) { const int j = T - 3 + i; nh[i] = j >= 0 ? qkv[(size_t)j * ldin + c] : conv_state[(j + 3) * GDN_CH + c]; }
+#pragma unroll
+        for (int i = 0; i < 3; i++) conv_state[i * GDN_CH + c] = nh[i];
+    }
+}
+// Per-row inputs of the recurrence, as k_gdn_recurrent computes them: normalised q (times 128^-0.5) and k of each
+// key head, alpha = exp(g) and beta of each value head. qk: [T][2][KH][128] fp32, ab: [T][VH][2] fp32.
+// grid (T, KH), 32 threads.
+__global__ void __launch_bounds__(32) k_gdn_prep(const bf16* __restrict__ xc, const bf16* __restrict__ a_in, const bf16* __restrict__ b_in,
+                                                 const float* __restrict__ A_log, const float* __restrict__ dt_bias,
+                                                 float* __restrict__ qk, float* __restrict__ ab, int ldab) { pdl_enter();
+    const int t = blockIdx.x, kh = blockIdx.y, KH = gridDim.y, lane = threadIdx.x, GDN_CH = 4 * KH * 128;
+    const bf16* row = xc + (size_t)t * GDN_CH;
+    float qv[4], kv[4], sq[4], sk[4];
+#pragma unroll
+    for (int g = 0; g < 4; g++) {
+        qv[g] = b2f(row[kh * 128 + g * 32 + lane]); kv[g] = b2f(row[KH * 128 + kh * 128 + g * 32 + lane]);
+        sq[g] = warp_sum(qv[g] * qv[g]); sk[g] = warp_sum(kv[g] * kv[g]);
+    }
+    float qn = (sq[0] + sq[2]) + (sq[1] + sq[3]), kn = (sk[0] + sk[2]) + (sk[1] + sk[3]);
+    float* qo = qk + ((size_t)t * 2 * KH + kh) * 128;
+    float* ko = qk + ((size_t)t * 2 * KH + KH + kh) * 128;
+#pragma unroll
+    for (int g = 0; g < 4; g++) { qo[g * 32 + lane] = qv[g] * rsqrtf(qn + 1e-6f) * 0.08838834764831845f; ko[g * 32 + lane] = kv[g] * rsqrtf(kn + 1e-6f); }
+    if (lane < 2) {
+        const int h = 2 * kh + lane, VH = 2 * KH;
+        const float ea = __expf(A_log[h]);
+        float ain = b2f(a_in[(size_t)t * ldab + h]) + dt_bias[h];
+        float sp = ain > 20.f ? ain : log1pf(__expf(ain));
+        float alpha = __expf(-ea * sp);
+        float beta = sigmoidf_(b2f(b_in[(size_t)t * ldab + h]));
+        ab[((size_t)t * VH + h) * 2] = alpha; ab[((size_t)t * VH + h) * 2 + 1] = beta;
+    }
+}
+// Recurrence over prepared rows. Same per-element operations as k_gdn_recurrent, in the same order; the loop of
+// token t (S += k delta, o = S q) and the first loop of token t+1 (S *= alpha, u = S k) are run as one loop over i
+// (two independent fma chains). The inputs of token t+3 are copied to shared memory (cp.async) while token t runs.
+// grid (VH, 4, BMAX), 32 threads.
+struct GdnRow { float4 q[32], k[32]; bf16 v[32]; float2 ab; float2 pad; };
+__device__ __forceinline__ void gdn_cpa(void* s, const void* g, int bytes) {
+    const unsigned sa = (unsigned)__cvta_generic_to_shared(s);
+    if (bytes == 16) asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" :: "r"(sa), "l"(g) : "memory");
+    else asm volatile("cp.async.ca.shared.global [%0], [%1], 8;" :: "r"(sa), "l"(g) : "memory");
+}
+__global__ void __launch_bounds__(32) k_gdn_recurrent_prep(const bf16* __restrict__ xc, const float* __restrict__ qk,
+                                                           const float* __restrict__ ab, float* __restrict__ state,
+                                                           bf16* __restrict__ o, int KH, const int* __restrict__ seg) { pdl_enter();
+    const int h = blockIdx.x, lane = threadIdx.x, v = blockIdx.y * 32 + lane, kh = h / 2, VH = gridDim.x, GDN_CH = 4 * KH * 128;
+    const int b = blockIdx.z, r0 = seg[3 * b], T = seg[3 * b + 1], sl = seg[3 * b + 2];
+    if (T == 0) return;
+    state += (size_t)sl * VH * 128 * 128;
+    xc += (size_t)r0 * GDN_CH; qk += (size_t)r0 * 2 * KH * 128; ab += (size_t)r0 * VH * 2; o += (size_t)r0 * VH * 128;
+    __shared__ GdnRow rb4[4];  // token t in rb4[t % 4]
+    auto fetch = [&](int t) {  // copies of token t (if any), one commit group per call
+        if (t < T) {
+            GdnRow& r = rb4[t & 3];
+            gdn_cpa(&r.q[lane], qk + ((size_t)t * 2 * KH + kh) * 128 + 4 * lane, 16);
+            gdn_cpa(&r.k[lane], qk + ((size_t)t * 2 * KH + KH + kh) * 128 + 4 * lane, 16);
+            if (lane < 4) gdn_cpa(&r.v[8 * lane], xc + (size_t)t * GDN_CH + 2 * KH * 128 + h * 128 + blockIdx.y * 32 + 8 * lane, 16);
+            else if (lane == 4) gdn_cpa(&r.ab, ab + ((size_t)t * VH + h) * 2, 8);
+        }
+        asm volatile("cp.async.commit_group;" ::: "memory");
+    };
+    float S[128];
+    float* st = state + (size_t)h * 128 * 128 + v;
+    fetch(0); fetch(1); fetch(2);
+#pragma unroll
+    for (int i = 0; i < 128; i++) S[i] = st[i * 128];
+    asm volatile("cp.async.wait_group 1;" ::: "memory");  // tokens 0 and 1
+    __syncwarp();
+    float u = 0.f;
+    {
+        const float a0 = rb4[0].ab.x;
+#pragma unroll
+        for (int i4 = 0; i4 < 32; i4++) {
+            const float4 kk = rb4[0].k[i4];
+            S[4 * i4 + 0] *= a0; u = fmaf(S[4 * i4 + 0], kk.x, u);
+            S[4 * i4 + 1] *= a0; u = fmaf(S[4 * i4 + 1], kk.y, u);
+            S[4 * i4 + 2] *= a0; u = fmaf(S[4 * i4 + 2], kk.z, u);
+            S[4 * i4 + 3] *= a0; u = fmaf(S[4 * i4 + 3], kk.w, u);
+        }
+    }
+    for (int t = 0; t < T; t++) {
+        fetch(t + 3);  // into the buffer of token t - 1, done by every lane (last __syncwarp)
+        const GdnRow& c = rb4[t & 3];
+        const GdnRow& n = rb4[(t + 1) & 3];
+        const float delta = c.ab.y * (b2f(c.v[lane]) - u);
+        float out = 0.f, un = 0.f;
+        if (t + 1 < T) {
+            const float an = n.ab.x;
+#pragma unroll
+            for (int i4 = 0; i4 < 32; i4++) {
+                const float4 kk = c.k[i4], qq = c.q[i4], kn = n.k[i4];
+                S[4 * i4 + 0] = fmaf(delta, kk.x, S[4 * i4 + 0]); out = fmaf(S[4 * i4 + 0], qq.x, out); S[4 * i4 + 0] *= an; un = fmaf(S[4 * i4 + 0], kn.x, un);
+                S[4 * i4 + 1] = fmaf(delta, kk.y, S[4 * i4 + 1]); out = fmaf(S[4 * i4 + 1], qq.y, out); S[4 * i4 + 1] *= an; un = fmaf(S[4 * i4 + 1], kn.y, un);
+                S[4 * i4 + 2] = fmaf(delta, kk.z, S[4 * i4 + 2]); out = fmaf(S[4 * i4 + 2], qq.z, out); S[4 * i4 + 2] *= an; un = fmaf(S[4 * i4 + 2], kn.z, un);
+                S[4 * i4 + 3] = fmaf(delta, kk.w, S[4 * i4 + 3]); out = fmaf(S[4 * i4 + 3], qq.w, out); S[4 * i4 + 3] *= an; un = fmaf(S[4 * i4 + 3], kn.w, un);
+            }
+        } else {
+#pragma unroll
+            for (int i4 = 0; i4 < 32; i4++) {
+                const float4 kk = c.k[i4], qq = c.q[i4];
+                S[4 * i4 + 0] = fmaf(delta, kk.x, S[4 * i4 + 0]); out = fmaf(S[4 * i4 + 0], qq.x, out);
+                S[4 * i4 + 1] = fmaf(delta, kk.y, S[4 * i4 + 1]); out = fmaf(S[4 * i4 + 1], qq.y, out);
+                S[4 * i4 + 2] = fmaf(delta, kk.z, S[4 * i4 + 2]); out = fmaf(S[4 * i4 + 2], qq.z, out);
+                S[4 * i4 + 3] = fmaf(delta, kk.w, S[4 * i4 + 3]); out = fmaf(S[4 * i4 + 3], qq.w, out);
+            }
+        }
+        o[((size_t)t * VH + h) * 128 + v] = f2b(out);
+        u = un;
+        asm volatile("cp.async.wait_group 1;" ::: "memory");  // token t + 2 is in (t + 3 may still be in flight)
+        __syncwarp();          // and every lane is done with token t's buffer
+    }
+#pragma unroll
+    for (int i = 0; i < 128; i++) st[i * 128] = S[i];
+}
+
 // Gated RMSNorm per value head (group 128): y = bf16( rmsnorm(o) * w * sigmoid(z) ) (output_gate_type sigmoid),
 // weight used as w (not 1+w).
 // grid (VH, T), 128 threads.

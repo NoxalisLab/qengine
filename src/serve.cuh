@@ -37,15 +37,15 @@
 // QE_COUPLED_DRAFTS=2 (comparison only): tokens drawn by the walk as with the switch off, draft = the walk
 // in q with the same uniform; a weak coupling, same outputs as off.
 static int g_coupled = getenv("QE_COUPLED_DRAFTS") ? atoi(getenv("QE_COUPLED_DRAFTS")) : 0;
-struct GenStats { long steps = 0, accepted = 0, first = 0, drafted = 0, first_argmax = 0; double prefill_ms = 0, decode_ms = 0, tv = 0, tm = 0, tc = 0; };
+struct GenStats { long steps = 0, accepted = 0, first = 0, drafted = 0, first_argmax = 0, ng_steps = 0, ng_drafted = 0, ng_accepted = 0; double prefill_ms = 0, decode_ms = 0, tv = 0, tm = 0, tc = 0; };
 // QE_DRAFT_STATS=1: one stderr line per request on rank 0 (steps, drafts proposed, drafts accepted, steps whose
 // first draft was accepted, steps whose first draft would have been accepted had it been the head's argmax,
 // tokens, decode time)
 static void draft_stats(const std::string& id, const GenStats& gs, size_t tokens, float temperature) {
     static const bool on = getenv("QE_DRAFT_STATS") && atoi(getenv("QE_DRAFT_STATS")) != 0;
     if (!on || g_rank != 0) return;
-    fprintf(stderr, "DSTAT %s T %.3g steps %ld drafted %ld accepted %ld first %ld first_argmax %ld tokens %zu decode_ms %.1f\n", id.c_str(), temperature,
-            gs.steps, gs.drafted, gs.accepted, gs.first, gs.first_argmax, tokens, gs.decode_ms);
+    fprintf(stderr, "DSTAT %s T %.3g steps %ld drafted %ld accepted %ld first %ld first_argmax %ld tokens %zu decode_ms %.1f ngram_steps %ld ngram_drafted %ld ngram_accepted %ld\n", id.c_str(), temperature,
+            gs.steps, gs.drafted, gs.accepted, gs.first, gs.first_argmax, tokens, gs.decode_ms, gs.ng_steps, gs.ng_drafted, gs.ng_accepted);
 }
 
 // Sampled next tokens of rows t0 .. t0+n-1 (drafts[i] = proposed token for row i, or -1).
@@ -684,6 +684,53 @@ static const float gate_keep = getenv("QE_GATE_KEEP") ? (float)atof(getenv("QE_G
 static const int gate_kmax = std::max(1, std::min({SNAPS, MAXT - 1, getenv("QE_GATE_KMAX") ? atoi(getenv("QE_GATE_KMAX")) : SNAPS}));
 static const bool gate_sampled = getenv("QE_GATE_SAMPLED") && atoi(getenv("QE_GATE_SAMPLED")) == 1;
 
+// Prompt-lookup (n-gram) drafts, QE_NGRAM=1 (off by default). One active sequence, deterministic drafts only.
+// After the first MTP pass of a step, the longest suffix of the sequence (prompt + generated tokens, at most
+// QE_NGRAM_MAXM tokens, at least QE_NGRAM_MIN) that occurred earlier in the last QE_NGRAM_WIN tokens gives a
+// candidate continuation (the tokens that followed its most recent occurrence). It replaces the MTP chain when
+// its first token is the MTP head's own first draft and its expected gain is higher: the continuation length L
+// (2 .. QE_NGRAM_K) maximises (1 - b^(L+1)) / (1 - b) / (C0 + C1 L), b the sequence's acceptance rate of its
+// n-gram drafts, against the same expression for the MTP chain (its own rate, row + link cost); C0, C1 from
+// QE_NGRAM_COST (ms, default 16.5,2.15; link 1.04). The candidates are ordinary deterministic drafts checked by
+// the same verification: a greedy row keeps a draft only if it is the argmax, and a sampled row's token does not
+// depend on its draft (sampling.cuh), so outputs are the same with and without QE_NGRAM; only speed changes.
+// Every input of the decision (tokens, accepted counts, MTP draft) is the same on every rank.
+static const int g_ngram = getenv("QE_NGRAM") ? atoi(getenv("QE_NGRAM")) : 0;
+static const int g_ng_min = std::max(1, getenv("QE_NGRAM_MIN") ? atoi(getenv("QE_NGRAM_MIN")) : 3);
+static const int g_ng_maxm = std::max(g_ng_min, getenv("QE_NGRAM_MAXM") ? atoi(getenv("QE_NGRAM_MAXM")) : 16);
+static const int g_ng_k = std::max(2, std::min({SNAPS, MAXT - 1, getenv("QE_NGRAM_K") ? atoi(getenv("QE_NGRAM_K")) : SNAPS}));
+static const int g_ng_win = std::max(16, getenv("QE_NGRAM_WIN") ? atoi(getenv("QE_NGRAM_WIN")) : 16384);
+static double g_ng_c0 = 16.5, g_ng_c1 = 2.15, g_ng_link = 1.04;
+static bool ng_cost_init = [] { if (getenv("QE_NGRAM_COST")) sscanf(getenv("QE_NGRAM_COST"), "%lf,%lf,%lf", &g_ng_c0, &g_ng_c1, &g_ng_link); return true; }();
+struct NgRate {  // acceptance of a sequence's n-gram drafts (geometric model, as DraftRate)
+    double acc = 0.8, att = 1.0;
+    void update(int accepted, int drafted) { int tried = accepted + (accepted < drafted ? 1 : 0); acc = 0.9 * acc + accepted; att = 0.9 * att + tried; }
+};
+// expected tokens per ms of a k-draft step with per-draft acceptance a and cost c0 + c1 k; best k in [kmin, kmax]
+static double ng_gain(double a, int k, double c0, double c1) { a = std::min(0.999, std::max(0.0, a)); return (1 - std::pow(a, k + 1)) / (1 - a) / (c0 + c1 * k); }
+static int ng_best(double a, int kmin, int kmax, double c0, double c1, double& e) {
+    int bk = kmin; e = -1;
+    for (int k = kmin; k <= kmax; k++) { const double v = ng_gain(a, k, c0, c1); if (v > e) { e = v; bk = k; } }
+    return bk;
+}
+// Longest suffix match of h + [x] (length >= g_ng_min, most recent occurrence first among equal lengths); out = up to
+// kmax tokens that followed it. Returns the match length (0: none).
+static int ngram_lookup(const std::vector<int>& h, int x, int kmax, std::vector<int>& out) {
+    const int n = (int)h.size() + 1;
+    auto at = [&](int i) { return i == n - 1 ? x : h[i]; };
+    int best = 0, bj = -1;
+    for (int j = n - 2, lo = std::max(0, n - 1 - g_ng_win); j >= lo; j--) {
+        if (h[j] != x) continue;
+        int l = 1;
+        while (l < g_ng_maxm && j - l >= 0 && h[j - l] == at(n - 1 - l)) l++;
+        if (l > best) { best = l; bj = j; if (l >= g_ng_maxm) break; }
+    }
+    out.clear();
+    if (best < g_ng_min) return 0;
+    for (int i = bj + 1; i < n && (int)out.size() < kmax; i++) out.push_back(at(i));
+    return best;
+}
+
 struct Seq {
     std::string id; int slot = 0, K = 1; long max_new = 0; SampleParams sp{};
     std::vector<int> prompt, out, d; int x = -1;
@@ -692,6 +739,7 @@ struct Seq {
     int r0 = 0, n = 0, P = 0, a = 0, mrow = 0, Kn = 1; std::vector<int> g;  // per-step bookkeeping
     float pre = 1.f;  // QE_ALLOC=2: predicted acceptance of the draft chain so far
     DraftRate rate;
+    NgRate ngr; bool ng = false;  // QE_NGRAM: rate of the n-gram drafts; the drafts of the current step are n-gram drafts
 };
 
 // confident_draft for the draft rows 0..n-1 of a shared step in one launch and one exchange: argmax as
@@ -1051,7 +1099,9 @@ static int serve_batched(const Model& m, Scratch& s, cudaStream_t st) {
             }
             q.gs.steps++; q.gs.accepted += q.a; q.gs.first += q.a > 0; q.gs.drafted += (long)q.d.size();
             if (g_prof && r >= g_prof_rows) { g_acc += q.a; g_dr += (int)q.d.size(); g_tok += q.a + 1; g_nsq++; }
-            q.rate.update(q.a, (int)q.d.size());
+            if (q.ng) { q.ngr.update(q.a, (int)q.d.size()); q.gs.ng_steps++; q.gs.ng_drafted += (long)q.d.size(); q.gs.ng_accepted += q.a; }
+            else q.rate.update(q.a, (int)q.d.size());
+            q.ng = false;
             // several sequences share the step: an extra draft row costs every sequence time, so drafts
             // are bounded by a row budget for the whole step (QE_BATCH_ROWS)
             q.Kn = run.size() > 1 ? std::max(1, std::min(q.rate.best(q.K), g_batch_rows / (int)run.size() - 1)) : q.rate.best(q.K);
@@ -1138,8 +1188,21 @@ static int serve_batched(const Model& m, Scratch& s, cudaStream_t st) {
         }
         KTS_END(9);
         auto ph3 = now();
+        // ---- QE_NGRAM: prompt-lookup drafts in place of the MTP chain (one active sequence, deterministic drafts)
+        std::vector<int> ngd;
+        if (g_ngram && run.size() == 1 && !bgate && !stochastic(dsp[0]) && !g_coupled && dq[0].n == 0) {
+            Seq& q = run[0];
+            const int room = std::min({g_ng_k, MAXLEN - (int)state.tokens[q.slot].size() - 2, (int)(q.max_new - (long)q.out.size()) - 1});
+            if (room >= 2 && ngram_lookup(state.tokens[q.slot], q.x, room, ngd) && (int)ngd.size() >= 2 && ngd[0] == dt[0]) {
+                double e_ng, e_mtp;
+                const int L = ng_best(q.ngr.acc / q.ngr.att, 2, (int)ngd.size(), g_ng_c0, g_ng_c1, e_ng);
+                ng_best(q.rate.acc / q.rate.att, 1, std::max(1, std::min(SNAPS, MAXT - 1)), g_ng_c0, g_ng_c1 + g_ng_link, e_mtp);
+                if (e_ng > e_mtp) { ngd.resize(L); q.ng = true; q.Kn = 1; }
+            }
+        }
         int Kmax = 0;
         for (size_t b = 0; b < run.size(); b++) { run[b].d = {dt[b]}; run[b].qd = {dq[b]}; Kmax = std::max(Kmax, run[b].Kn); }
+        if (run[0].ng) { run[0].d = ngd; run[0].qd.assign(ngd.size(), QD{}); Kmax = 1; }
         if (bgate) {  // ---- gated chains: one MTP pass per level for the sequences still confident, within the row budget
             int rows = 2 * (int)run.size(), j = 1;
             const int maxrows = std::min(g_alloc_rows, DMAX);

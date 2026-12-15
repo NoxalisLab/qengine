@@ -592,7 +592,60 @@ inline void launch_dense(PW W, const bf16* X, int ldx, int T, float* Y, int ldy,
     }
     if (parts) check(cudaFreeAsync(parts, s));
 }
+// bf16 output: the escapes of each row added in order (as finish_dense<false>), then one rounding to bf16 (as
+// k_f2b_rows of engine.cu), in one pass over the fp32 panel output Y [T][W.rows] instead of two.
+static __global__ void finish_f2b(PW W, const bf16* X, int ldx, int T, const float* Y, bf16* Z, int ldz) { pdl_enter();
+    int r = blockIdx.x * 32 + threadIdx.x % 32;
+    int t0 = blockIdx.y * 32 + threadIdx.x / 32;
+    if (r >= W.rows || t0 >= T) return;
+    int begin = W.rp[r], end = W.rp[size_t(r)+1];
+    float v[4] = {};
+#pragma unroll
+    for (int i = 0; i < 4; ++i) {
+        int t = t0 + 8*i;
+        if (t < T) v[i] = Y[size_t(t)*W.rows + r];
+    }
+    for (int j = begin; j < end; ++j) {
+        unsigned e = W.es[j];
+#pragma unroll
+        for (int i = 0; i < 4; ++i) {
+            int t = t0 + 8*i;
+            if (t < T) v[i] = fmaf(x12_escape_value(e), b2f(X[size_t(t)*ldx + (e >> 16)]), v[i]);
+        }
+    }
+#pragma unroll
+    for (int i = 0; i < 4; ++i)
+        if (t0 + 8*i < T) Z[size_t(t0 + 8*i)*ldz + r] = __float2bfloat16_rn(v[i]);
+}
+// launch_dense into the fp32 buffer Y (ld W.rows) then finish_f2b into Z; false (nothing launched) when
+// launch_dense would split K over slices
+template<int M, int N, int WM, int WN>
+inline bool launch_dense_bf16(PW W, const bf16* X, int ldx, int T, float* Y, bf16* Z, int ldz, cudaStream_t s) {
+    constexpr int NT = 32 * (M / WM) * (N / WN);
+    int nx = (W.rows - 1)/N + 1, ny = (T - 1)/M + 1;
+    int tiles = int(std::min<int64_t>(192, int64_t(nx)*ny));
+    int slices = tiles >= 96 ? 1 : std::min({(192+tiles-1)/tiles, 16, std::max(1,W.K/256)});
+    if (slices > 1) return false;
+    dim3 grid(nx, ny, 1), finish((W.rows-1)/32+1, (T+31)/32);
+    panel_gemm<M,N,WM,WN><<<grid,NT,0,s>>>(W, X, ldx, T, Y, W.rows);
+    check(cudaGetLastError());
+    finish_f2b<<<finish,256,0,s>>>(W,X,ldx,T,Y,Z,ldz);
+    check(cudaGetLastError());
+    return true;
+}
 } // namespace x12
+
+// x12_gemm's choice of kernel for T > 8 rows, bf16 output through finish_f2b. false: not handled (the caller runs
+// x12_gemm into Y and rounds Y itself).
+inline bool x12_gemm_bf16(const PW& W, const bf16* X, int ldx, int T, float* Y, bf16* Z, int ldz, cudaStream_t s) {
+    using namespace x12;
+    if (T <= 8 || T > 1024 || !W.rows || W.K > 65535 || W.K % 8 != 0 || ldx < W.K || ldz < W.rows) return false;
+    if (T <= 64 && W.rows <= 2048) return launch_dense_bf16<32,32,16,16>(W,X,ldx,T,Y,Z,ldz,s);
+    else if (T <= 64) return launch_dense_bf16<64,64,32,32>(W,X,ldx,T,Y,Z,ldz,s);
+    else if (W.rows <= 1024) return launch_dense_bf16<128,32,32,32>(W,X,ldx,T,Y,Z,ldz,s);
+    else if (W.rows <= 2048 || W.K <= 256) return launch_dense_bf16<128,64,64,32>(W,X,ldx,T,Y,Z,ldz,s);
+    else return launch_dense_bf16<128,128,64,32>(W,X,ldx,T,Y,Z,ldz,s);
+}
 
 inline void x12_gemm(const PW& W, const bf16* X, int ldx, int T, float* Y, int ldy, cudaStream_t s) {
     using namespace x12;

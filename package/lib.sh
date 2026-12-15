@@ -24,7 +24,7 @@ qe_load_config() {
   : "${CTRL_PORT:=18600}" "${HEAD_CONTAINER:=qengine}" "${LOAD_TIMEOUT:=900}"
   : "${SLOTS:=4}" "${MAX_CONTEXT:=32768}" "${DRAFTS:=4}" "${BATCH_ROWS:=8}"
   : "${PREFIX_GATE:=2}" "${RDMA:=1}" "${MOE_WHOLE:=1}"
-  : "${NCCL_QPS:=4}" "${NCCL_NET_CHANNELS:=4}"
+  : "${NCCL_QPS:=4}" "${NCCL_NET_CHANNELS:=4}" "${NGRAM:=0}"
   : "${BUSY_NAME_RE:=^(qengine|qe-|qwen4-)}" "${BUSY_IMAGE_RE:=vllm}"
   : "${DRAFT_HEAD=auto}" "${NCCL_IMAGE:=}" "${API_KEY_FILE:=}" "${EXTRA_ENV:=}"
   : "${HF_MODEL_REPO=Qwen/Qwen4-35B-A3B}" "${HF_MODEL_REVISION:=main}" "${MODEL_MIN_FREE_GB:=120}"
@@ -51,6 +51,7 @@ qe_load_config() {
       *[[:space:]\']*) echo "error: $QE_CONF: $k must not contain spaces or quotes" >&2; exit 2 ;;
     esac
   done
+  case "$NGRAM" in 0|1) ;; *) echo "error: $QE_CONF: NGRAM must be 0 or 1" >&2; exit 2 ;; esac
   case "$BUSY_NAME_RE$BUSY_IMAGE_RE" in *\'*) echo "error: $QE_CONF: no quote in BUSY_*_RE" >&2; exit 2 ;; esac
   if [ "$API_HOST" = 0.0.0.0 ]; then HEALTH_URL="http://127.0.0.1:$API_PORT/health"; else HEALTH_URL="http://$API_HOST:$API_PORT/health"; fi
 }
@@ -64,7 +65,7 @@ qe_engine_env() {
   echo "NCCL_SOCKET_IFNAME=$IFNAME NCCL_IB_HCA=$IB_HCA NCCL_DEBUG=${NCCL_DEBUG:-WARN}" \
        "NCCL_IB_QPS_PER_CONNECTION=$NCCL_QPS NCCL_NCHANNELS_PER_NET_PEER=$NCCL_NET_CHANNELS" \
        "QE_WORLD=2 QE_SLOTS=$SLOTS QE_MAX_CONTEXT=$MAX_CONTEXT QE_CTRL_HOST=$HEAD_IP QE_CTRL_PORT=$CTRL_PORT" \
-       "QE_BATCH_ROWS=$BATCH_ROWS QE_PREFIX_GATE=$PREFIX_GATE QE_RDMA=$RDMA QE_MOE_WHOLE=$MOE_WHOLE" \
+       "QE_BATCH_ROWS=$BATCH_ROWS QE_PREFIX_GATE=$PREFIX_GATE QE_RDMA=$RDMA QE_MOE_WHOLE=$MOE_WHOLE QE_NGRAM=$NGRAM" \
        "QE_RDMA_DEV=$RDMA_DEV $EXTRA_ENV"
 }
 

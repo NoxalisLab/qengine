@@ -716,6 +716,8 @@ __global__ void k_f2b_rows(const float* __restrict__ in, int n, bf16* __restrict
         out[(size_t)t * ldo + i] = f2b(in[(size_t)t * n + i]);
 }
 static float* g_gemm_tmp = nullptr; static size_t g_gemm_tmp_n = 0;
+// QE_GEMM_F2B=0: bf16-output prompt GEMMs add the escapes and round in two passes (finish_dense, k_f2b_rows) as before
+static bool g_gemm_f2b = !getenv("QE_GEMM_F2B") || atoi(getenv("QE_GEMM_F2B")) != 0;
 template <typename OutT> void x12_gemm_any(const PW& W, const bf16* x, int ldx, OutT* y, int ldy, int M, cudaStream_t s) {
     for (int m0 = 0; m0 < M; m0 += 1024) {
         int Mc = std::min(1024, M - m0);
@@ -723,6 +725,7 @@ template <typename OutT> void x12_gemm_any(const PW& W, const bf16* x, int ldx, 
         else {
             size_t need = (size_t)Mc * W.rows;
             if (need > g_gemm_tmp_n) { if (g_gemm_tmp) CK(cudaFree(g_gemm_tmp)); CK(cudaMalloc(&g_gemm_tmp, need * 4)); g_gemm_tmp_n = need; }
+            if (g_gemm_f2b && x12_gemm_bf16(W, x + (size_t)m0 * ldx, ldx, Mc, g_gemm_tmp, (bf16*)y + (size_t)m0 * ldy, ldy, s)) continue;
             x12_gemm(W, x + (size_t)m0 * ldx, ldx, Mc, g_gemm_tmp, W.rows, s);
             k_f2b_rows<<<dim3((W.rows + 255) / 256 < 64 ? (W.rows + 255) / 256 : 64, Mc), 256, 0, s>>>(g_gemm_tmp, W.rows, (bf16*)y + (size_t)m0 * ldy, ldy);
         }
@@ -888,6 +891,9 @@ static void hc_mix(const HCW& w, Scratch& s, int T, cudaStream_t st, bool normed
     pmark("hc_mix", st);
 }
 
+// QE_GDN_PREP=0: prompt chunks use the decode GDN kernels (k_gdn_conv, k_gdn_recurrent) as before
+static bool g_gdn_prep = !getenv("QE_GDN_PREP") || atoi(getenv("QE_GDN_PREP")) != 0;
+static float* g_gdn_qk = nullptr; static size_t g_gdn_qk_n = 0;  // prompt: prepared q, k [T][2][KH][128] then alpha, beta [T][VH][2]
 static void gdn_layer(const LayerW& w, State& state, int l, Scratch& s, int T, cudaStream_t st) {
     const int C = GCH(), NV = VH() * 128, LD = C + NV + 2 * VH();  // per token: qkv | z | a | b
     pmark(nullptr, st);
@@ -896,8 +902,17 @@ static void gdn_layer(const LayerW& w, State& state, int l, Scratch& s, int T, c
     pmark("gdn_in", st); KTP("gdn_rec");
     const bf16 *zp = s.qkv + C, *ap = zp + NV, *bp = ap + VH();
     const bool snap = !s.prompt;  // prompt chunks are never rolled back
+    if (!snap && g_gdn_prep) {  // prompt chunk: same arithmetic, conv tiles in parallel, per-row inputs prepared once
+        const size_t nqk = (size_t)T * 2 * KH() * 128, need = nqk + (size_t)T * VH() * 2;
+        if (need > g_gdn_qk_n) { if (g_gdn_qk) CK(cudaFree(g_gdn_qk)); CK(cudaMalloc(&g_gdn_qk, need * 4)); g_gdn_qk_n = need; }
+        float *qk = g_gdn_qk, *abf = g_gdn_qk + nqk;
+        pdl_launch(k_gdn_conv_tiled, dim3((C + 255) / 256, (T + GDN_CT - 1) / GDN_CT, trim_active ? 1 : BMAX), 256, 0, st, s.qkv, state.gconv[l], w.conv, s.xc, C, LD, s.seg);
+        pdl_launch(k_gdn_prep, dim3(T, KH()), 32, 0, st, s.xc, ap, bp, w.A_log, w.dt_bias, qk, abf, LD);
+        pdl_launch(k_gdn_recurrent_prep, dim3(VH(), 4, trim_active ? 1 : BMAX), 32, 0, st, s.xc, qk, abf, state.gdn[l], s.o, KH(), s.seg);
+    } else {
     pdl_launch(k_gdn_conv, dim3((C + 255) / 256, trim_active ? 1 : BMAX), 256, 0, st, s.qkv, state.gconv[l], w.conv, s.xc, C, snap ? state.gconv_snap[l] : nullptr, LD, s.seg);
     pdl_launch(k_gdn_recurrent, dim3(VH(), 4, trim_active ? 1 : BMAX), 32, 0, st, s.xc, ap, bp, w.A_log, w.dt_bias, state.gdn[l], s.o, KH(), snap ? state.gdn_snap[l] : nullptr, LD, s.seg);
+    }
     pdl_launch(k_gdn_norm_gate, dim3(VH(), T), 128, 0, st, s.o, zp, w.gnorm, s.y, EPS, LD);
     pmark("gdn_rec", st);
     KTP("gdn_out");
