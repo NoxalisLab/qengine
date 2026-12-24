@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.1.4 (2026-12-24)
+
+Fix in the HTTP front (`server/qengine_server.py`) only. The engine, its settings, its outputs and its speed
+are those of v0.1.3.
+
+- **An answer cut by the end of the service is no longer returned as a finished one.** When the engine ended
+  while requests were running, v0.1.3 could return the part already generated with `finish_reason: "stop"`
+  (and `[DONE]` in a stream), exactly like a complete answer; in the other cases the connection closed without
+  a message. Now a request with nothing sent yet gets HTTP 503 (`"type": "unavailable"`) and can be sent again;
+  an open stream ends with an `error` event of code 503, without `finish_reason` or `[DONE]`. The same holds
+  for requests still waiting for their turn. Answers ended by the model, by a stop string or by `max_tokens`
+  are unchanged.
+- SIGTERM (`docker stop`, systemd) now stops the service cleanly: new requests get 503, running ones are told
+  as above, the engine exits, exit code 0. While the model is loading, the stop is immediate.
+- `/health` answers 503 with `"status": "stopping"` during the stop.
+- New `tests/server_stop_test.py`: the real front with a fake engine; no model, no GPU, about 20 seconds.
+
+If you use v0.1.3: only `server/qengine_server.py` changed in what the image runs; run `package/install.sh`
+again, or copy that file into your own deployment.
+
+### Test of this release
+
+Two DGX Spark, engine built from these sources (identical to v0.1.3), package configuration (4 slots, 32768 tokens,
+mtp2). The front ran in the runtime container; `fetch.sh` and `install.sh` were not run again.
+
+- `tests/server_stop_test.py`: 39/39 checks; the v0.1.3 front fails 24 of them.
+- `tests/reference_test.py --streams 1,4`: 96/96 generations identical. `tests/api_test.py`: 15/15.
+- `docker stop` with 4 answers running and 2 waiting: the 3 plain requests got 503, the 3 streams ended with
+  the error event, all within 0.11 s; the text already received was the exact start of the whole answer; exit
+  code 0; both ranks ended after 2.5 s.
+- SIGTERM while the model was loading, at two moments: head ended after 1.2 and 2.2 s, worker after 3.3 and 3.9 s.
+- Speed, v0.1.3 front then this one (French prose and code, 1 and 4 clients, 2 runs each): -0.1 % to +0.4 %,
+  same answers.
+
 ## v0.1.3 (2026-12-15)
 
 - Prompt processing of the GDN layers rescheduled (`QE_GDN_PREP`, on by default): the causal conv of a

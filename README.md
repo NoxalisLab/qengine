@@ -19,7 +19,7 @@ RDMA), and serves an OpenAI-compatible HTTP API.
 - **Reproducible by default.** A sampled request without a seed gets one derived from the request
   (`QE_AUTO_SEED=1`), so the same request gives the same answer; the seed used is returned.
 
-Status: v0.1.3 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
+Status: v0.1.4 (first public release v0.1.0 on 14/12/2026). Measured on one pair of machines by the author; not yet reproduced
 by a third party. Every figure below carries its conditions.
 
 ## Results (14 December 2026, same day, same machines, one engine at a time)
@@ -222,7 +222,9 @@ string without one).
 | `repetition_penalty`, `presence_penalty`, `frequency_penalty`, `min_p`, `logit_bias`, `logprobs`, `top_logprobs`, `n` > 1, `best_of`, `response_format`, `echo`, `suffix`, `min_tokens`, `ignore_eos`, `stop_token_ids`, `use_beam_search`, `tool_choice` other than `auto`, guided / structured outputs | **not supported: refused with HTTP 400**, never silently ignored; their neutral values (penalties 0, `repetition_penalty` 1, `n` 1, ...) are accepted |
 | images, audio, video | not supported (text only) |
 
-Beyond `QE_MAX_QUEUE` waiting requests the front answers 503.
+Beyond `QE_MAX_QUEUE` waiting requests the front answers 503. An answer cut because the server stops or its
+engine ends is never returned as a finished one: 503 if nothing was sent, otherwise a last `error` event in
+the stream, without `finish_reason` or `[DONE]`.
 
 ## Exactness and reproducibility
 
@@ -255,6 +257,7 @@ With the service running:
 ```bash
 python3 tests/reference_test.py --url http://127.0.0.1:8010              # shipped references, ~8 min
 python3 tests/api_test.py http://127.0.0.1:8010                           # API behaviour, refusals, streaming
+python3 tests/server_stop_test.py                                         # cut answers; needs no engine, no GPU
 python3 tests/exactness_test.py run --url http://127.0.0.1:8010 --model qengine --out exactness.json   # 214 prompts, drafts and concurrency
 python3 tests/seeded_test.py --url http://127.0.0.1:8010 --model qengine --out seeded.json             # seeds under load
 ```
@@ -287,7 +290,8 @@ comparison are in [`results/2026-12-14-bench/scripts/`](results/2026-12-14-bench
 | A rank exits during serving with a peer timeout | the other rank died or the link dropped; the survivor exits within `QE_RDMA_TIMEOUT_MS` so that systemd restarts both |
 | The first requests after a start are very slow | `QE_WARMUP=0` was set (cold start, see limits): leave the warm-up on, or send a short request first |
 | HTTP 400 "not supported by qengine, and not ignored silently" | the request uses a parameter from the unsupported list; omit it or send its neutral value |
-| HTTP 503 | more than `QE_MAX_QUEUE` requests are waiting |
+| HTTP 503 | more than `QE_MAX_QUEUE` requests are waiting, the model is still loading, or the server is stopping (`the server is stopping: ...`): send the request again |
+| A stream ends with an `error` event of code 503, without `finish_reason` or `[DONE]` | the server stopped, or its engine ended, before the end of this answer: the text received is incomplete, send the request again |
 | `fetch.sh`: checksum FAIL | a file of the checkpoint is corrupt or incomplete: delete it and rerun (downloads resume) |
 | Logs | head: `docker logs qengine` (container `HEAD_CONTAINER`); worker: `WORKER_QE_DIR/log/worker.log` |
 
@@ -300,7 +304,7 @@ comparison are in [`results/2026-12-14-bench/scripts/`](results/2026-12-14-bench
 | `package/` | configuration template, `install.sh`, `fetch.sh`, `start.sh`, `stop.sh`, `status.sh`, runtime image, systemd unit |
 | `tools/` | `verify_model.py` (checkpoint sha256 verification and x12 losslessness check), `mtp_hot_corpus.py` and `mtp_hot_list.py` (how `data/mtp_hot64.txt` was built) |
 | `data/` | `mtp_hot64.txt`: the draft head's hot vocabulary, one token id per line |
-| `tests/` | `reference_test.py` and its references, `api_test.py`, `exactness_test.py`, `seeded_test.py`, `sampler_test.py`, `test_sparse.cu` |
+| `tests/` | `reference_test.py` and its references, `api_test.py`, `server_stop_test.py` (cut answers; no GPU, no model, Linux), `exactness_test.py`, `seeded_test.py`, `sampler_test.py`, `test_sparse.cu` |
 | `bench/` | speed benchmark, four-agent build, output captures, fidelity pipeline, distribution tests |
 | `results/` | the 14/12 benchmark (raw data, summaries, scripts) and the 13/12 fidelity measurement |
 | `baselines/vllm/` | how the vLLM baseline was launched (launcher, configuration template, patches) |

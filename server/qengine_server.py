@@ -8,6 +8,12 @@ requests wait in a FIFO queue (bounded by QE_MAX_QUEUE, then HTTP 503).
 Endpoints: GET /health, GET /v1/models, POST /v1/chat/completions, POST /v1/completions
 (both with "stream": true or false).
 
+An answer that the server cannot finish (it stops, or its engine ends) is never returned as a finished one:
+  - nothing sent yet: HTTP 503, "type": "unavailable"; the request can be sent again
+  - stream already open: a last event {"error": {"type": "unavailable", "code": 503, ...}}, then the connection
+    closes: no "finish_reason", no [DONE]
+SIGTERM stops the service that way: new requests get 503, running ones are interrupted, the engine then exits.
+
 Environment:
   QE_MODEL_DIR      checkpoint directory (required)
   QE_ENGINE         path of the qengine binary (default: qengine next to this file, then PATH)
@@ -72,6 +78,7 @@ import importlib.util
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -161,6 +168,14 @@ THINK_O_ID, THINK_C_ID, IM_START_ID = _single_id("<think>"), _single_id(THINK_EN
 # ------------------------------------------------------------------------------------------------
 # Engine process
 # ------------------------------------------------------------------------------------------------
+class Interrupted(Exception):
+    """The engine ended this answer before its end, and neither the client nor this server had asked for it."""
+
+
+INTERRUPTED = "the server is stopping: this answer was interrupted before its end"
+LEAVE_S = 5.0  # once the engine has exited, time left to tell the clients
+
+
 class Engine:
     def __init__(self):
         exe = os.environ.get("QE_ENGINE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "qengine")
@@ -181,6 +196,8 @@ class Engine:
         self.waiting = 0                      # requests admitted by the HTTP layer (running or queued)
         self.waiting_lock = threading.Lock()
         self.queues = {}                      # request id -> list of events + condition
+        self.stopping = False                 # the engine has exited or is told to: nothing more is accepted
+        self.asked = False                    # stop() was called: a normal exit
         threading.Thread(target=self._reader, daemon=True).start()
 
     def _reader(self):
@@ -204,8 +221,37 @@ class Engine:
             with q["cv"]:
                 q["events"].append(parts)
                 q["cv"].notify()
+        self.stopping = True
+        for q in list(self.queues.values()):
+            with q["cv"]:
+                q["events"].append(["GONE"])
+                q["cv"].notify()
+        with self.turn:
+            self.turn.notify_all()
         log("engine exited, code", self.p.wait())
-        os._exit(1)  # the supervisor restarts the whole service
+        end = time.monotonic() + LEAVE_S
+        while self.waiting and time.monotonic() < end:
+            time.sleep(.01)
+        os._exit(0 if self.asked else 1)  # the supervisor restarts the whole service
+
+    def stop(self):
+        """End of input: the engine cancels what runs and exits, then _reader ends this process."""
+        self.stopping = self.asked = True
+        with self.turn:
+            self.turn.notify_all()
+        if not self.ready.is_set():
+            self.p.terminate()  # still loading: it reads its input only once the model is loaded
+        with self.wlock:
+            try:
+                self.p.stdin.close()
+            except OSError:
+                pass
+
+    def cancel(self, rid):
+        try:
+            self.send(f"CANCEL {rid}")
+        except (OSError, ValueError):
+            pass  # the engine is gone: its last event is on its way
 
     def send(self, line):
         with self.wlock:
@@ -218,6 +264,8 @@ class Engine:
             my = self.ticket
             self.ticket += 1
             while self.started != my or self.active >= self.slots:
+                if self.stopping:
+                    raise Interrupted
                 self.turn.wait()
             self.started += 1
             self.active += 1
@@ -242,17 +290,28 @@ class Engine:
                 return q["events"].pop(0)
         try:
             temp, top_k, top_p, seed = sampling
-            self.send(f"GEN {rid} {max_new} {drafts} {temp:.6g} {top_k} {top_p:.6g} {seed} {len(prompt_ids)} "
-                      + " ".join(map(str, prompt_ids)))
+            try:
+                if self.stopping:
+                    raise OSError
+                self.send(f"GEN {rid} {max_new} {drafts} {temp:.6g} {top_k} {top_p:.6g} {seed} {len(prompt_ids)} "
+                          + " ".join(map(str, prompt_ids)))
+            except (OSError, ValueError):  # engine gone, or its input already closed
+                finished = True
+                raise Interrupted from None
             while True:
                 ev = next_event()
                 if ev[0] == "TOK":
                     stop = yield [int(x) for x in ev[2:]]
                     if stop and not cancelled:
-                        self.send(f"CANCEL {rid}")
                         cancelled = True
+                        self.cancel(rid)
+                elif ev[0] == "GONE":
+                    finished = True
+                    raise Interrupted
                 elif ev[0] == "END":
                     finished = True
+                    if ev[2] == "cancel" and not cancelled:
+                        raise Interrupted
                     return ev[2], int(ev[3]), float(ev[5]), float(ev[6])
                 elif ev[0] == "ERR":
                     finished = True
@@ -260,8 +319,8 @@ class Engine:
         finally:
             if not finished:  # client gone or error on our side: stop the engine and wait for it to finish
                 if not cancelled:
-                    self.send(f"CANCEL {rid}")
-                while next_event()[0] not in ("END", "ERR"):
+                    self.cancel(rid)
+                while next_event()[0] not in ("END", "ERR", "GONE"):
                     pass
             self.queues.pop(rid, None)
             with self.turn:
@@ -482,8 +541,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path == "/health":
-            ok = engine.ready.is_set() and engine.p.poll() is None
-            return self._json(200 if ok else 503, {"status": "ok" if ok else "loading", "waiting": engine.waiting})
+            ok = engine.ready.is_set() and engine.p.poll() is None and not engine.stopping
+            state = "ok" if ok else "stopping" if engine.stopping else "loading"
+            return self._json(200 if ok else 503, {"status": state, "waiting": engine.waiting})
         if not self._auth():
             return
         if self.path == "/v1/models":
@@ -498,6 +558,8 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", "0"))) or b"{}")
         except ValueError:
             return self._err(400, "invalid JSON")
+        if engine.stopping:
+            return self._err(503, INTERRUPTED, "unavailable")
         if not engine.ready.is_set():
             return self._err(503, "model loading", "unavailable")
         chat = self.path == "/v1/chat/completions"
@@ -564,6 +626,8 @@ class Handler(BaseHTTPRequestHandler):
                 text, finish, n, timing = run(ids, max_new, stops, lambda _: None, body["_drafts"], body["_sampling"])
             except ValueError as e:
                 return self._err(400, str(e))
+            except Interrupted:
+                return self._err(503, INTERRUPTED, "unavailable")
             usage = {"prompt_tokens": len(ids), "completion_tokens": n, "total_tokens": len(ids) + n}
             ids_out = timing.pop("ids")
             cut_by_string = timing.pop("stop_string")
@@ -659,6 +723,12 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
         except ValueError as e:
             send({"error": {"message": str(e), "type": "invalid_request_error"}})
+        except Interrupted:
+            # Neither finish_reason nor [DONE]: what was streamed must not pass for a finished answer.
+            try:
+                send({"error": {"message": INTERRUPTED, "type": "unavailable", "code": 503}})
+            except OSError:
+                log("client went away")
         except (BrokenPipeError, ConnectionResetError):
             log("client went away")
 
@@ -668,6 +738,7 @@ def main():
     port = int(os.environ.get("QE_PORT", "8000"))
     srv = ThreadingHTTPServer((host, port), Handler)
     srv.daemon_threads = True
+    signal.signal(signal.SIGTERM, lambda *_: threading.Thread(target=engine.stop, daemon=True).start())
     log(f"listening on {host}:{port}, model {SERVED}")
     srv.serve_forever()
 
